@@ -60,6 +60,8 @@ public struct TranscriptSuggestion: Codable, Sendable, Identifiable {
     public let kind: Kind
     public let candidate: TranscriptTake
     public let continuation: TranscriptTake?
+    public let confidence: Double
+    public let reason: String
 }
 
 public enum TranscriptEditorial {
@@ -144,7 +146,11 @@ public enum TranscriptEditorial {
     public static func suggest(words: [TranscriptOccurrence], fillerTerms: [String] = []) -> [TranscriptSuggestion] {
         var result: [TranscriptSuggestion] = []
         var ids: Set<String> = []
-        let fillers = Set(fillerTerms.map(terms)).filter { !$0.isEmpty }
+        // Keep the Settings field opt-in, while making a bare suggestions request
+        // useful out of the box. These are unambiguous discourse fillers. Lexical
+        // words such as “like” remain opt-in through fillerTerms.
+        let configuredFillers = fillerTerms.isEmpty ? ["um", "uh", "er", "ah", "you know"] : fillerTerms
+        let fillers = Set(configuredFillers.map(terms)).filter { !$0.isEmpty }
         for passage in passages(words) {
             guard !Task.isCancelled else { return [] }
             func append(_ kind: TranscriptSuggestion.Kind, _ range: Range<Int>, continuation: Range<Int>? = nil) {
@@ -155,11 +161,35 @@ public enum TranscriptEditorial {
                 guard let first = candidate.words.first, let last = candidate.words.last else { return }
                 let id = [kind.rawValue, first.id, last.id, next?.words.first?.id ?? ""].joined(separator: "|")
                 if ids.insert(id).inserted {
-                    result.append(.init(id: id, kind: kind, candidate: candidate, continuation: next))
+                    let confidence: Double
+                    let reason: String
+                    switch kind {
+                    case .filler:
+                        confidence = 0.80
+                        reason = "Matches a configured filler term."
+                    case .repetition:
+                        confidence = 0.90
+                        reason = "Repeats the same words immediately."
+                    case .restart:
+                        confidence = 0.70
+                        reason = "Repeats a phrase after changing its wording."
+                    }
+                    result.append(.init(id: id, kind: kind, candidate: candidate, continuation: next,
+                                        confidence: confidence, reason: reason))
                 }
             }
             for filler in fillers {
                 for start in exactStarts(filler, in: passage.tokens) {
+                    // “Like” is commonly a verb or a preposition. Treat it as
+                    // a filler only when it is clearly used as discourse speech
+                    // beside another discourse marker.
+                    if filler == ["like"] {
+                        let previous = start > 0 ? passage.tokens[start - 1] : nil
+                        let next = start + filler.count < passage.tokens.count ? passage.tokens[start + filler.count] : nil
+                        let discourse = ["um", "uh", "er", "ah", "well", "so", "you", "know"].contains(previous)
+                            || ["you", "know", "I", "i", "mean"].contains(next)
+                        guard discourse else { continue }
+                    }
                     append(.filler, start..<start + filler.count)
                 }
             }
@@ -183,6 +213,13 @@ public enum TranscriptEditorial {
                         break
                     }
                     if common >= 2 {
+                        let firstEnd = passage.words[passage.wordIndices[next - 1]].text
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        // A complete sentence repeated with a new ending is
+                        // usually a rhetorical restatement, not a restart.
+                        // Restarts remain available when the first take trails
+                        // off without sentence-ending punctuation.
+                        guard firstEnd.last.map({ !".?!…".contains($0) }) ?? true else { continue }
                         append(.restart, start..<next, continuation: next..<next + common)
                         break
                     }

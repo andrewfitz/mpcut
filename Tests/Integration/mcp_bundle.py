@@ -28,7 +28,8 @@ def check_bundle(app):
     with (contents / "Info.plist").open("rb") as info_file:
         info = plistlib.load(info_file)
     version = info["CFBundleShortVersionString"]
-    assert info["CFBundleVersion"] == version, info["CFBundleVersion"]
+    build = info["CFBundleVersion"]
+    assert build.isdigit() and int(build) > 0, build
 
     bundled_catalog = {path.name: path for path in (resources / "MCPTools").glob("*.json")}
     source_catalog = {path.name: path for path in (ROOT / "Sources/MPCutApp/MCPResources").glob("*.json")}
@@ -131,7 +132,7 @@ def check_bundle(app):
         finally:
             client.close()
         assert client.process.returncode == 0, client.process.returncode
-    print(f"Verified MPCut {version}, {len(expected)} packaged tools and {len(DOCUMENTATION)} offline documentation resources.")
+    print(f"Verified MPCut {version} ({build}), {len(expected)} packaged tools and {len(DOCUMENTATION)} offline documentation resources.")
 
 
 def time_limit(_signal, _frame):

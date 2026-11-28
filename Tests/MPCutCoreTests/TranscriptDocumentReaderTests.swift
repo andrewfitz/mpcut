@@ -243,4 +243,18 @@ final class TranscriptDocumentReaderTests: XCTestCase {
             XCTAssertEqual(read, try general(data), "round \(round)")
         }
     }
+
+    func testReaderPreservesCoverageIntervals() throws {
+        let interval = TranscriptCoverageInterval(
+            range: .init(from: time(3), to: time(7)), resultKey: String(repeating: "a", count: 64),
+            engine: "parakeet", model: "v3", modelRevision: "rev-1", language: "en",
+            speakersReconciled: true)
+        let track = TranscriptTrack(id: "mic", name: "Mic", coverageIntervals: [interval])
+        let document = TranscriptDocument(clock: .presentation, tracks: [track])
+        let data = try JSONEncoder().encode(document)
+
+        let direct = try XCTUnwrap(TranscriptDocumentReader.document(from: data))
+        XCTAssertEqual(direct, try JSONDecoder().decode(TranscriptDocument.self, from: data))
+        XCTAssertEqual(direct.tracks[0].coverageIntervals, [interval])
+    }
 }

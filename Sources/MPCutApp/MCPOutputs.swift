@@ -28,7 +28,7 @@ private func outputEnum<T: RawRepresentable>(_ args: [String: Any], _ key: Strin
 /// The Settings → Export values a live MCP export uses for an argument the call omits (Decision 8). File jobs and the
 /// CLI keep the factory values. Each value applies only where the destination can hold it; otherwise the call gets
 /// the factory value, so a call that worked at factory values keeps working: H.264 with the Settings quality for H.264,
-/// MOV for the queue, separate tracks for multicam sound. Codec and quality reach a Re-encode with picture of an
+/// MP4 for an ordinary video queue, M4A for an audio queue, and separate tracks for multicam sound. Codec and quality reach a Re-encode with picture of an
 /// ordinary or multicam export, a Tiles render and a still project without its own format.
 struct MCPEncodingDefaults: Equatable {
     var codec = ExportRules.defaultCodec
@@ -148,7 +148,7 @@ private func exportOptions(_ args: [String: Any], container: String, source: Exp
     if requiresPictureProcessing { return options }
     if placements != .none {
         guard args["codec"] == nil && args["quality"] == nil || options.tracks != .audio && options.mode != .copy else {
-            throw MCPCommandError("invalid_arguments", "Choose Smart Trim or Re-encode with picture to specify video codec and quality.")
+            throw MCPCommandError("unsupported_settings", "The codec and quality settings require picture Smart Trim or Re-encode with picture. Requested codec=\(options.codec.rawValue), quality=\(quality.rawValue), mode=\(options.mode.rawValue), tracks=\(options.tracks.rawValue).")
         }
         options.stillVideoCodec = args["codec"] == nil ? nil : options.codec
         if options.tracks == .audio {
@@ -160,7 +160,7 @@ private func exportOptions(_ args: [String: Any], container: String, source: Exp
     }
     if source == .multicam {
         guard options.mode == .encode && options.tracks != .audio || args["codec"] == nil && args["quality"] == nil else {
-            throw MCPCommandError("invalid_arguments", "Video codec and quality apply to picture encode mode.")
+            throw MCPCommandError("unsupported_settings", "Video codec and quality apply only to multicam picture encode mode. Requested mode=\(options.mode.rawValue), tracks=\(options.tracks.rawValue), codec=\(options.codec.rawValue), quality=\(quality.rawValue).")
         }
         if options.tracks == .audio { options.audioMode = options.mode }
         return options
@@ -172,17 +172,17 @@ private func exportOptions(_ args: [String: Any], container: String, source: Exp
         options.audioFormat = args["audio"] != nil ? options.audio : cell.audioActions.contains(.auto) ? .auto : .pcm
         options.conversionContainer = container
         guard args["codec"] == nil, args["quality"] == nil, cell.audioActions.contains(options.audioFormat) else {
-            throw MCPCommandError("invalid_arguments", "Choose a supported audio conversion action without video codec or quality settings.")
+            throw MCPCommandError("unsupported_settings", "Audio-only encode does not accept video codec or quality settings. Requested codec=\(options.codec.rawValue), quality=\(quality.rawValue), audio=\(options.audio.rawValue).")
         }
     } else if options.mode == .encode {
         guard (cell.tracks == .video && options.audio == .auto || cell.audioActions.contains(options.audio)),
               ExportRules.allows(audio: options.audio, inMovieContainer: container) else {
-            throw CutError(code: "unsupported_audio", message: "The requested audio action cannot be used for a movie in .\(container).")
+            throw CutError(code: "unsupported_audio", message: "The requested audio action audio=\(options.audio.rawValue) cannot be used for a movie in .\(container). Supported actions: \(cell.audioActions.map(\.rawValue).joined(separator: ", ")).")
         }
     } else {
         let audio: [ReencodeAudio] = [.auto, .copyOriginal]
         guard args["codec"] == nil, args["quality"] == nil, audio.contains(options.audio) else {
-            throw MCPCommandError("invalid_arguments", "Choose settings supported for the selected mode and tracks.")
+            throw MCPCommandError("unsupported_settings", "The selected mode=\(options.mode.rawValue) and tracks=\(options.tracks.rawValue) do not accept codec=\(options.codec.rawValue), quality=\(quality.rawValue), or audio=\(options.audio.rawValue).")
         }
     }
     return options
@@ -450,8 +450,14 @@ extension ProjectSessions {
         if let snapshot = try mcpRenderStillSnapshot(session: session, scope: scope) {
             return try mcpRenderStills(session: session, snapshot: snapshot, output: output, args: args, dryRun: dryRun)
         }
-        guard args["still_timing"] == nil, args["container"] == nil else {
-            throw MCPCommandError("invalid_arguments", "Still timing and container overrides apply to still project exports.")
+        guard args["still_timing"] == nil else {
+            throw MCPCommandError("invalid_arguments", "Still timing applies only to exports with generated picture.")
+        }
+        let outputContainer = output.pathExtension.lowercased()
+        if let requestedContainer = args["container"] as? String {
+            guard requestedContainer.lowercased() == outputContainer else {
+                throw MCPCommandError("unsupported_container", "The requested container .\(requestedContainer.lowercased()) must match the output extension .\(outputContainer).")
+            }
         }
         let source: ExportSourceKind = session.isMulticam ? .multicam : (session.editor.isAudioOnly ? .audio : .movie)
         let placements: ExportPlacementScope
@@ -463,7 +469,7 @@ extension ProjectSessions {
             placements = .replacement
         } else { placements = .none }
         let encoding = MCPEncodingDefaults(preferences: preferences)
-        let options = try exportOptions(args, container: output.pathExtension.lowercased(), source: source,
+        let options = try exportOptions(args, container: outputContainer, source: source,
                                         defaultMode: preferences.defaultExportMode, placements: placements, encoding: encoding)
         let useReviewedCuts = args["use_reviewed_cuts"] as? Bool ?? false
         guard !useReviewedCuts || (!session.isMulticam && options.mode == .copy && options.tracks == .all) else {
@@ -472,7 +478,7 @@ extension ProjectSessions {
         if session.isMulticam {
             let model = session.multicam
             let audioAction: ReencodeAudio? = args["audio"] == nil ? nil : options.audio
-            let audioOutput = try outputEnum(args, "audio_output", encoding.audioOutput(container: output.pathExtension.lowercased(),
+            let audioOutput = try outputEnum(args, "audio_output", encoding.audioOutput(container: outputContainer,
                                                                                         tracks: options.tracks, audio: audioAction))
             let selection = scope == "selection" ? model.selectedExportRanges : nil
             guard selection?.isEmpty != true || model.assemblySelection != nil else {
@@ -527,11 +533,25 @@ extension ProjectSessions {
         let useSidecar = session.editor.useAnalysisSidecars
         return { progress in
             try CutEngine().checkDestination(output)
-            var resolved = ExportAvailability.resolve(options, clips: input.clips, media: input.media, useSidecar: useSidecar)
+            var effectiveOptions = options
+            var effectiveClips = input.clips
+            var appliedFallback: ExportAlternative?
+            var resolved = ExportAvailability.resolve(effectiveOptions, clips: effectiveClips, media: input.media, useSidecar: useSidecar)
             var reviewDetail: String?
             if useReviewedCuts, case .unavailable(_, let review?) = resolved.availability {
                 reviewDetail = Self.outputDetail(review.detail)
-                resolved = ExportAvailability.resolve(options, clips: review.revised, media: input.media, useSidecar: useSidecar)
+                effectiveClips = review.revised
+                resolved = ExportAvailability.resolve(effectiveOptions, clips: effectiveClips, media: input.media, useSidecar: useSidecar)
+            }
+            // Smart is an automatic editing request. If packet Smart Trim cannot carry a
+            // segment, use the planner's verified Re-encode offer so the request still
+            // produces an output and reports exactly what was encoded.
+            if case .unavailable = resolved.availability, effectiveOptions.effectiveMode == .smart,
+               let fallback = resolved.offers.first(where: { $0.alternative.rung == .reencode }) {
+                effectiveOptions = fallback.options
+                effectiveClips = fallback.clips ?? effectiveClips
+                appliedFallback = fallback.alternative
+                resolved = ExportAvailability.resolve(effectiveOptions, clips: effectiveClips, media: input.media, useSidecar: useSidecar)
             }
             try Task.checkCancellation()
             switch resolved.availability {
@@ -566,7 +586,7 @@ extension ProjectSessions {
                     do { try plan.checkCameraCopy() }
                     catch let issue as CutError where dryRun { return try Self.outputRefusal(issue) }
                 }
-                let map = try ExportCutMap(edit: plan.edit, clips: input.clips, ids: input.occurrenceIDs)
+                let map = try ExportCutMap(edit: plan.edit, clips: effectiveClips, ids: input.occurrenceIDs)
                 var edges: [EncodedEdgeResult] = []
                 if !dryRun {
                     edges = try plan.writingEncodedEdges {
@@ -576,6 +596,10 @@ extension ProjectSessions {
                 }
                 var result: [String: Any] = ["eligible": true, "dry_run": dryRun, "summary": plan.summary, "mode": plan.mode.rawValue,
                                             "cut_map": try Self.outputJSON(map)]
+                if let appliedFallback {
+                    result["requested_mode"] = ExportMode.smart.rawValue
+                    result["fallback_applied"] = try Self.outputJSON(appliedFallback)
+                }
                 result["applied_to_export_only"] = reviewDetail
                 switch plan {
                 case .packets(let edit, _, _): result["plan"] = try Self.outputJSON(edit)
@@ -859,7 +883,7 @@ extension ProjectSessions {
     }
 
     fileprivate func mcpQueueExport(session: ProjectSession, output: URL, args: [String: Any], dryRun: Bool) throws -> MCPLiveOutputJobs.Work {
-        let requestedContainer = (args["container"] as? String ?? "mov").lowercased()
+        let explicitContainer = (args["container"] as? String)?.lowercased()
         let multi = session.isMulticam
         let encoding = MCPEncodingDefaults(preferences: preferences)
         let protected = multi ? session.multicam.protectedMediaPaths : session.editor.mcpOutputProtectedMedia
@@ -876,6 +900,30 @@ extension ProjectSessions {
             : ranges.contains { ($0.pictureProject ?? $0.stillProject)?.requiresPictureProcessing == true }
         let hasVideo = hasPictureProcessing || ranges.contains { $0.stillProject != nil || $0.media.values.contains(where: \.hasVideo) }
         let source: ExportSourceKind = multi ? .multicam : (hasVideo ? .movie : .audio)
+        // MP4 is the ordinary queue default, but it cannot carry every lossless
+        // queue shape. Select MOV before building the options when the caller
+        // omitted a container and the queued material or requested settings
+        // require it. An explicit container remains the caller's choice and
+        // receives the normal compatibility error.
+        let requestedAudio = (args["audio"] as? String).flatMap(ReencodeAudio.init(rawValue:))
+        let queuedMedia = multi
+            ? groups.flatMap { $0.media.values }
+            : ranges.flatMap { $0.media.values }
+        // A queue snapshot can intentionally outlive the current timeline.
+        // Its media dictionary is then sparse, while the editor's indexed
+        // sources still provide the codec needed for a safe default container.
+        let indexedMedia = multi ? Array(session.multicam.media.values) : Array(session.editor.analysisSourceMedia.values)
+        let sourceCodecs = (queuedMedia + indexedMedia).compactMap { $0.videoStream?.codec.lowercased() }
+        let sourceUsesQuickTime = !multi && ranges.flatMap(\.clips).contains {
+            $0.file.pathExtension.lowercased() == "mov"
+        }
+        let defaultModeIsEncode = (args["mode"] as? String == ExportMode.encode.rawValue)
+            || (args["mode"] == nil && preferences.defaultExportMode == .encode)
+        let sourceNeedsMovieContainer = !hasPictureProcessing && !defaultModeIsEncode
+            && (sourceCodecs.contains { ["prores", "mjpeg", "jpeg"].contains($0) } || sourceUsesQuickTime)
+        let settingsNeedMovieContainer = hasPictureProcessing && encoding.codec == .prores
+        let audioNeedsMovieContainer = requestedAudio == .pcm
+        let requestedContainer = explicitContainer ?? ((hasVideo && (sourceNeedsMovieContainer || settingsNeedMovieContainer || audioNeedsMovieContainer)) ? "mov" : (hasVideo ? "mp4" : "m4a"))
         var placements = ranges.map(\.placements).max(by: { $0.rawValue < $1.rawValue }) ?? .none
         for entry in groups {
             let project = entry.snapshot
@@ -891,7 +939,8 @@ extension ProjectSessions {
         var configured = try exportOptions(args, container: requestedContainer, source: source,
                                            defaultMode: preferences.defaultExportMode, placements: placements,
                                            requiresPictureProcessing: hasPictureProcessing, encoding: encoding)
-        // An omitted container is Settings' H.264 and HEVC container for a Re-encode with picture; Automatic keeps MOV.
+        // An omitted container follows the ordinary project export default. Settings may
+        // still replace it when the selected encode and destination can carry those values.
         let container: String
         if args["container"] == nil, let preferred = encoding.container(for: configured, source: source), preferred != requestedContainer {
             container = preferred

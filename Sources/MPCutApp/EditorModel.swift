@@ -5659,7 +5659,13 @@ final class EditorModel: ObservableObject {
             return false
         }
         let stillPresentation = sequenceProject ?? reconciledStillProject(proposed)
+        var annotations = sequenceProject?.analysisAnnotations ?? edit.analysisAnnotations
         do {
+            if recordHistory, !annotations.timelineMarkers.isEmpty,
+               annotations.timelineMarkers == edit.analysisAnnotations.timelineMarkers {
+                let next = stillPresentation ?? .sequence(sequenceClips(for: proposed))
+                annotations.timelineMarkers = try remappedTimelineMarkers(to: next, segments: proposed)
+            }
             try stillPresentation?.validate()
             if let stillPresentation, !stillPresentation.stillReplacements.isEmpty {
                 let sources = Dictionary(uniqueKeysWithValues: proposed.map { ($0.documentID, $0) })
@@ -5718,7 +5724,6 @@ final class EditorModel: ObservableObject {
         let keepMarks = preserveMarks || (recordHistory && replacementTrack != nil)
         mcpRevision += 1
         let participants = installsParticipants || !recordHistory ? sequenceProject?.participants ?? edit.participants : edit.participants
-        var annotations = sequenceProject?.analysisAnnotations ?? edit.analysisAnnotations
         if recordHistory { annotations = carryingPauseReviews(annotations, to: proposed) }
         edit = EditSnapshot(documentClips: sequenceClips(for: proposed), analysisAnnotations: annotations, participants: participants,
                             segments: proposed, timelineClips: clips,
@@ -5744,6 +5749,56 @@ final class EditorModel: ObservableObject {
         if recordHistory { saveUntitledDraft() }
         refreshTier()
         return true
+    }
+
+    /// Map retained ranges on the old output clock to their new positions.
+    /// A deleted interval collapses to the closest retained edge on its original timeline.
+    private func remappedTimelineMarkers(to project: CutProject, segments proposed: [EditorSegment]) throws
+        -> [ProjectAnalysisAnnotations.TimelineMarker] {
+        let before = try stillProject.timelineOccurrences()
+        let after = try project.timelineOccurrences()
+        if before == after { return edit.analysisAnnotations.timelineMarkers }
+        let oldIDs = Set(before.compactMap(\.id))
+        let oldSegments = Dictionary(uniqueKeysWithValues: segments.map { ($0.documentID, $0.occurrence) })
+        let newSegments = Dictionary(uniqueKeysWithValues: proposed.map { ($0.documentID, $0.occurrence) })
+        let descendants = Dictionary(grouping: after.filter { piece in
+            piece.id.map { !oldIDs.contains($0) } == true
+        }, by: { $0.id.flatMap { newSegments[$0] } })
+        let byID = Dictionary(grouping: after, by: \.id)
+        var spans: [(oldStart: RationalTime, oldEnd: RationalTime, newStart: RationalTime)] = []
+        for piece in before {
+            guard let id = piece.id else { continue }
+            var candidates = byID[id] ?? []
+            if let lineage = oldSegments[id] { candidates += descendants[lineage] ?? [] }
+            let start = piece.input?.from ?? .zero
+            let end = try piece.input?.to ?? piece.output.to.subtracting(piece.output.from)
+            for candidate in candidates {
+                let candidateStart = candidate.input?.from ?? .zero
+                let candidateEnd = try candidate.input?.to ?? candidate.output.to.subtracting(candidate.output.from)
+                let first = max(start, candidateStart), last = min(end, candidateEnd)
+                guard first < last else { continue }
+                spans.append(try (piece.output.from.adding(first.subtracting(start)),
+                                  piece.output.from.adding(last.subtracting(start)),
+                                  candidate.output.from.adding(first.subtracting(candidateStart))))
+            }
+        }
+        return try edit.analysisAnnotations.timelineMarkers.map { marker in
+            var bestDistance: RationalTime?
+            var mapped = RationalTime.zero
+            for span in spans {
+                let anchor = min(max(marker.time, span.oldStart), span.oldEnd)
+                let distance = try max(marker.time, anchor).subtracting(min(marker.time, anchor))
+                let contains = span.oldStart <= marker.time && marker.time < span.oldEnd
+                if contains || bestDistance.map({ distance < $0 }) != false {
+                    mapped = try span.newStart.adding(anchor.subtracting(span.oldStart))
+                    bestDistance = distance
+                    if contains { break }
+                }
+            }
+            var result = marker
+            result.time = mapped
+            return result
+        }.sorted { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
     }
 
     // MARK: Timeline tier
@@ -7542,7 +7597,7 @@ extension EditorModel {
         guard let clips = candidate.sequenceClips, candidate.stillAudioReference == nil else {
             throw CutError(code: "invalid_still_target", message: "The sequence editor requires an editable sequence project.")
         }
-        let project: CutProject
+        var project: CutProject
         if candidate.programColorPolicy == nil, !candidate.stillAssets.isEmpty,
            let stream = segments.lazy.compactMap({ $0.source.media }).first(where: \.hasVideo)?.videoStream,
            let color = try? StillProgramColorPolicy.resolving(source: stream) {

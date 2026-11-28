@@ -3,6 +3,67 @@ import MPCutCore
 @testable import MPCutApp
 
 final class MCPTranscriptContractTests: XCTestCase {
+    @MainActor
+    func testTranscriptHandlesResolveAcrossResponsesWithoutCollisions() throws {
+        let handles = MCPTranscriptHandles()
+        let first = handles.handle(for: String(repeating: "a", count: 105))
+        let second = handles.handle(for: String(repeating: "b", count: 105))
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(handles.handle(for: String(repeating: "a", count: 105)), first)
+        XCTAssertEqual(try handles.resolve(first), String(repeating: "a", count: 105))
+        let fields: [String: Any] = ["selection": [
+            "first_word_id": first,
+            "last_word_id": second,
+            "nested": [first]
+        ]]
+        let resolved = try handles.resolve(fields)
+        let selection = resolved["selection"] as? [String: Any]
+        XCTAssertEqual(selection?["first_word_id"] as? String, String(repeating: "a", count: 105))
+        XCTAssertEqual(selection?["last_word_id"] as? String, String(repeating: "b", count: 105))
+        XCTAssertEqual((selection?["nested"] as? [String])?.first, first)
+    }
+
+    @MainActor
+    func testStaleHandlesIdentifyRevisionAndProjectAndOrdinaryIDsPassThrough() throws {
+        let handles = MCPTranscriptHandles()
+        handles.synchronize(timeline: 1, transcript: 7)
+        let first = handles.handle(for: "canonical")
+        handles.synchronize(timeline: 1, transcript: 7)
+        XCTAssertEqual(try handles.resolve(first), "canonical")
+        func assertStale(_ store: MCPTranscriptHandles, _ id: String, _ origin: String) {
+            XCTAssertThrowsError(try store.resolve(["edit": ["selections": [["first_word_id": id]]]])) { thrown in
+                let error = thrown as? MCPCommandError
+                XCTAssertEqual(error?.code, "stale_transcript_handle")
+                XCTAssertTrue(error?.message.contains(origin) == true)
+                XCTAssertTrue(error?.message.contains("Search again") == true)
+            }
+        }
+        assertStale(MCPTranscriptHandles(), first, "another project or session")
+        handles.synchronize(timeline: 2, transcript: 7)
+        assertStale(handles, first, "earlier revision")
+        let second = handles.handle(for: "canonical")
+        XCTAssertNotEqual(first, second)
+        handles.synchronize(timeline: 2, transcript: 8)
+        assertStale(handles, second, "earlier revision")
+        XCTAssertEqual(try handles.resolve("w83"), "w83")
+        XCTAssertEqual(try handles.resolve("~custom-word"), "~custom-word")
+    }
+
+    func testLegacyHandleHintOnlyFollowsAMissingWordLookup() throws {
+        let index = try TranscriptIndex(document: TranscriptDocument(clock: .presentation, tracks: [.init(id: "mic", name: "Mic")], words: [
+            TranscriptWord(id: "w83", text: "hello", start: .zero, end: .init(numerator: 1, denominator: 2))
+        ]), spaces: [.source])
+        let selection = try TranscriptEditPlanner.select(.init(firstWordID: "w83", space: .source), in: index)
+        XCTAssertEqual(selection.first.wordID, "w83")
+        for id in ["w84", "missing"] {
+            XCTAssertThrowsError(try TranscriptEditPlanner.select(.init(firstWordID: id, space: .source), in: index)) { thrown in
+                let error = thrown as? CutError
+                XCTAssertEqual(error?.code, "unknown_transcript_occurrence")
+                XCTAssertEqual(error?.message.contains("search again"), id == "w84")
+            }
+        }
+    }
+
     func testMergedProjectIndexFollowsAttachmentSnapshotsAndSpace() throws {
         let cache = MCPTranscriptProjectIndexCache()
         let first = try transcriptIndex("first")
@@ -160,7 +221,7 @@ final class MCPTranscriptContractTests: XCTestCase {
         let selection: [String: Any] = ["first_word_id": "word-0", "space": "current_cut"]
         XCTAssertNoThrow(try schemas.validate(tool: "transcript_editor_selection_mark", arguments: [
             "project_handle": "test", "expected_revision": 1, "expected_transcript_revision": 1,
-            "result_id": String(repeating: "a", count: 64), "operation_id": "mark-sentence",
+            "result_id": String(repeating: "a", count: 64), "operation_id": UUID().uuidString,
             "selection": selection, "expansion": "sentence"
         ]))
     }
@@ -228,5 +289,18 @@ final class MCPTranscriptContractTests: XCTestCase {
                                                  fields: fields.merging(["request": output]) { _, new in new }))
         XCTAssertThrowsError(try MCPFileRequest(tool: "transcript_file_words_search",
                                                  fields: fields.merging(["action": "export"]) { _, new in new }))
+    }
+
+    func testRangeTranscriptionSchemaRequiresBoundedTimelineRequest() throws {
+        let schemas = try MCPSchemas.loaded.get()
+        XCTAssertNoThrow(try schemas.validate(tool: "transcript_editor_transcribe_range", arguments: [
+            "project_handle": "project-1", "operation_id": UUID().uuidString,
+            "expected_revision": 2, "expected_transcript_revision": 3,
+            "from": "1", "to": "4"
+        ]))
+        XCTAssertThrowsError(try schemas.validate(tool: "transcript_editor_transcribe_range", arguments: [
+            "project_handle": "project-1", "operation_id": UUID().uuidString,
+            "expected_revision": 2, "expected_transcript_revision": 3, "from": "1"
+        ]))
     }
 }

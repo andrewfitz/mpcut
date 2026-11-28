@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MPCutCore
 import XCTest
@@ -8,6 +9,84 @@ final class MCPSequenceTests: XCTestCase {
     func testIntegerArgumentsPreserveWirePrecision() throws {
         let value = 9_007_199_254_740_993
         XCTAssertEqual(try SequenceInput(fields: ["value": value]).integer("value"), value)
+    }
+
+    func testTimelineMarkersPersistAndUseNativeHistory() async throws {
+        let sessions = ProjectSessions(preferences: EditorPreferences())
+        let session = sessions.session(for: nil)
+        let editor = session.editor
+        defer { editor.endSession() }
+        editor.useAnalysisSidecars = false
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "ProRes-2997", withExtension: "mov", subdirectory: "Fixtures"))
+        editor.importFiles([url])
+        try await waitUntilReady(editor)
+        let add = try await sessions.handleMCPCommand(tool: "timeline_marker_add", arguments: [
+            "expected_revision": editor.mcpRevision, "operation_id": UUID().uuidString, "time": "1/10", "name": "Cold open",
+            "note": "First take"
+        ], session: session, checkAccess: {})
+        let marker = try XCTUnwrap(add["marker"] as? [String: Any])
+        let markerID = try XCTUnwrap(marker["id"] as? String)
+        XCTAssertEqual(marker["time"] as? String, "1/10")
+        XCTAssertEqual(editor.historyActions.last, "Add Timeline Marker")
+        let read = try await sessions.handleMCPCommand(tool: "timeline_marker_read", arguments: [:], session: session, checkAccess: {})
+        XCTAssertEqual((read["markers"] as? [[String: Any]])?.count, 1)
+        let remove = try await sessions.handleMCPCommand(tool: "timeline_marker_remove", arguments: [
+            "expected_revision": editor.mcpRevision, "operation_id": UUID().uuidString, "marker_id": markerID
+        ], session: session, checkAccess: {})
+        XCTAssertEqual(remove["operation_count"] as? Int, 1)
+        XCTAssertTrue(editor.stillProject.analysisAnnotations.timelineMarkers.isEmpty)
+        editor.undo()
+        XCTAssertEqual(editor.stillProject.analysisAnnotations.timelineMarkers.count, 1)
+    }
+
+    func testMarkersFollowRetainedFootageAndSnapAtDeletedRanges() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let audio = try AVAudioFile(forWriting: url, settings: [
+                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 8000,
+                AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false
+            ], commonFormat: .pcmFormatInt16, interleaved: false)
+            let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: 60 * 8000))
+            pcm.frameLength = pcm.frameCapacity
+            try audio.write(from: pcm)
+        }
+        let editor = EditorModel()
+        defer { editor.endSession() }
+        editor.useAnalysisSidecars = false
+        editor.snapTarget = .off
+        editor.importFiles([url, url])
+        try await waitUntilReady(editor)
+        let repeated = try XCTUnwrap(editor.mcpClipIDs.last)
+        var ids: [String: String] = [:]
+        for (name, time) in [("deleted", "40"), ("later", "49"), ("repeat", "100")] {
+            let reply = try await editor.mcpCommand(tool: "timeline_marker_add", arguments: [
+                "name": name, "time": time
+            ], validateCommit: {})
+            ids[name] = try XCTUnwrap(reply?["marker_id"] as? String)
+        }
+        func times() -> [String: String] {
+            Dictionary(uniqueKeysWithValues: editor.stillProject.analysisAnnotations.timelineMarkers.map { ($0.name, $0.time.description) })
+        }
+        _ = try await editor.mcpCommand(tool: "sequence_range_edit", arguments: [
+            "action": "delete_range", "from": "39", "to": "41"
+        ], validateCommit: {})
+        XCTAssertEqual(times(), ["deleted": "39", "later": "47", "repeat": "98"])
+
+        _ = try await editor.mcpCommand(tool: "sequence_clip_edit", arguments: [
+            "action": "trim", "occurrence": repeated.uuidString, "edge": "end", "time": "10"
+        ], validateCommit: {})
+        XCTAssertEqual(times()["repeat"], "68")
+        editor.deleteClip(repeated)
+        try await waitUntilReady(editor)
+        XCTAssertEqual(times()["repeat"], "58")
+        editor.undo()
+        try await waitUntilReady(editor)
+        XCTAssertEqual(times()["repeat"], "68")
+        _ = try await editor.mcpCommand(tool: "timeline_marker_remove", arguments: [
+            "marker_id": try XCTUnwrap(ids["repeat"])
+        ], validateCommit: {})
+        XCTAssertNil(times()["repeat"])
     }
 
     func testSplitTargetsRepeatedOccurrenceAndSharesNativeHistory() async throws {

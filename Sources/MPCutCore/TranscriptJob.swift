@@ -122,6 +122,7 @@ public struct TranscriptJobTrack: Codable, Equatable, Sendable, Identifiable {
         case message
         case unavailable
         case downmixChannel = "downmix_channel"
+        case sourceRange = "source_range"
     }
     public var id: String
     public var sourceID: String
@@ -156,6 +157,9 @@ public struct TranscriptJobTrack: Codable, Equatable, Sendable, Identifiable {
     public var unavailable: String?
     /// The channel staged alone because the stream's channels cancel in a mono mix.
     public var downmixChannel: Int? = nil
+    /// Optional source-time window staged for bounded range recognition.
+    /// Rational timestamps keep the job manifest exact and consistent with the project timeline.
+    public var sourceRange: MulticamRange? = nil
 
     /// The channel the staged audio holds: the chosen one, or the one a cancelling mix fell back to.
     /// Cached recognition and levels are kept under it, as if that channel had been chosen.
@@ -831,6 +835,20 @@ public struct TranscriptJobStore: Sendable {
         self.directory = directory.standardizedFileURL
     }
 
+    /// Prepares recognition for one bounded source interval. The returned job can be
+    /// launched through the existing `run` entry point.
+    @discardableResult
+    public func prepareRange(media: URL, sourceRange: MulticamRange,
+                             documentID: String, options: TranscriptJobOptions = .init(),
+                             operationID: UUID = UUID(), policy: TranscriptJobPolicy = .reuse,
+                             download: Bool? = nil,
+                             cancelled: @escaping @Sendable () -> Bool = { false },
+                             progress: (TranscriptJobRecord) -> Void = { _ in }) throws -> TranscriptJobRecord {
+        try prepare(media: media, documentID: documentID, options: options, sourceRange: sourceRange,
+                    operationID: operationID, policy: policy, download: download,
+                    cancelled: cancelled, progress: progress)
+    }
+
     func recordURL(_ id: UUID) -> URL { directory.appendingPathComponent(id.uuidString + ".json") }
     private func workURL(_ id: UUID) -> URL { directory.appendingPathComponent(id.uuidString, isDirectory: true) }
 
@@ -1229,22 +1247,28 @@ public struct TranscriptJobStore: Sendable {
     public func prepare(project: CutProject, documentID: String, relativeTo location: URL? = nil,
                         documentIdentity: UUID? = nil, documentDiskFingerprint: String? = nil, options: TranscriptJobOptions = .init(), operationID: UUID = UUID(),
                         policy: TranscriptJobPolicy = .reuse, download: Bool? = nil,
+                        sourceRanges: [String: MulticamRange] = [:],
                         cancelled: @escaping @Sendable () -> Bool = { false },
                         progress: (TranscriptJobRecord) -> Void = { _ in }) throws -> TranscriptJobRecord {
         try prepare(inputs: TranscriptJobPlan.inputs(project: project, relativeTo: location), documentID: documentID,
-                    documentIdentity: documentIdentity, documentDiskFingerprint: documentDiskFingerprint, options: options, operationID: operationID, policy: policy, download: download, cancelled: cancelled, progress: progress)
+                    documentIdentity: documentIdentity, documentDiskFingerprint: documentDiskFingerprint, options: options,
+                    sourceRanges: sourceRanges, operationID: operationID, policy: policy, download: download, cancelled: cancelled, progress: progress)
     }
 
     public func prepare(media: URL, documentID: String, options: TranscriptJobOptions = .init(),
+                        sourceRange: MulticamRange? = nil,
                         operationID: UUID = UUID(), policy: TranscriptJobPolicy = .reuse, download: Bool? = nil,
                         cancelled: @escaping @Sendable () -> Bool = { false },
                         progress: (TranscriptJobRecord) -> Void = { _ in }) throws -> TranscriptJobRecord {
         try prepare(inputs: TranscriptJobPlan.inputs(media: media), documentID: documentID, options: options,
+                    sourceRange: sourceRange,
                     operationID: operationID, policy: policy, download: download, cancelled: cancelled, progress: progress)
     }
 
     private func prepare(inputs: [[TranscriptJobInput]], documentID: String,
                          documentIdentity: UUID? = nil, documentDiskFingerprint: String? = nil, options: TranscriptJobOptions,
+                         sourceRange: MulticamRange? = nil,
+                         sourceRanges: [String: MulticamRange] = [:],
                          operationID id: UUID, policy: TranscriptJobPolicy, allowReconfiguration: Bool = false,
                          download: Bool? = nil, cancelled stopRequested: @escaping @Sendable () -> Bool,
                          progress: (TranscriptJobRecord) -> Void) throws -> TranscriptJobRecord {
@@ -1292,11 +1316,33 @@ public struct TranscriptJobStore: Sendable {
             }
         }
         do {
-            let plan = try TranscriptJobPlan.build(sources: inputs, options: options,
+            var plan = try TranscriptJobPlan.build(sources: inputs, options: options,
                                                    directory: workURL(id), recheckAfter: sourceChangeTimes(initial),
                                                    previous: initial.sessions.flatMap(\.tracks),
                                                    allowMissingSelections: initial.policy == .resume,
                                                    cancelled: cancelled)
+            if let sourceRange {
+                guard sourceRange.from >= .zero, sourceRange.from < sourceRange.to else {
+                    throw transcriptError("The transcript source range must have a positive duration.")
+                }
+                for sessionIndex in plan.sessions.indices {
+                    for trackIndex in plan.sessions[sessionIndex].tracks.indices {
+                        plan.sessions[sessionIndex].tracks[trackIndex].sourceRange = sourceRange
+                    }
+                }
+            } else if !sourceRanges.isEmpty {
+                for sessionIndex in plan.sessions.indices {
+                    for trackIndex in plan.sessions[sessionIndex].tracks.indices {
+                        let track = plan.sessions[sessionIndex].tracks[trackIndex]
+                        if let range = sourceRanges[track.file.path] {
+                            guard range.from >= .zero, range.from < range.to else {
+                                throw transcriptError("The transcript source range must have a positive duration.")
+                            }
+                            plan.sessions[sessionIndex].tracks[trackIndex].sourceRange = range
+                        }
+                    }
+                }
+            }
             return try stage(plan, initial: initial, token: token, cancelled: cancelled, progress: progress)
         } catch {
             _ = try? update(id) {
@@ -1421,10 +1467,11 @@ public struct TranscriptJobStore: Sendable {
                 guard track.stagedAudioSnapshot?.isCurrent != true, !finished else { continue }
                 let name = track.name
                 let channel = track.channel
+                let sourceRange = track.sourceRange.map { $0.from.seconds..<$0.to.seconds }
                 tickets[track.id] = pool.add { stop in
                     if FileManager.default.fileExists(atPath: audio.path) { try FileManager.default.removeItem(at: audio) }
                     let extraction = try CutEngine(cancelled: stop).extractTranscriptAudio(
-                        media, stream: stream, channel: channel, to: audio, cancelled: stop)
+                        media, stream: stream, channel: channel, sourceRange: sourceRange, to: audio, cancelled: stop)
                     guard let snapshot = TranscriptExternalCacheDescriptor.Snapshot(audio) else {
                         throw jobError("transcript_extraction_failed", "Could not verify the staged PCM for \(name).")
                     }

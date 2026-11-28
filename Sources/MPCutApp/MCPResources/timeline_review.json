@@ -75,7 +75,7 @@
   },
   {
     "name": "history_editor_compare",
-    "description": "Compare a retained undo or redo state with the current timeline without moving the history cursor. Reports affected occurrences and participant changes with source IDs, tile IDs, and source intervals where applicable. The page limit covers occurrence and participant rows together.",
+    "description": "Compare a retained undo or redo state with the current timeline without moving the history cursor. Reports affected occurrences and participant changes with source IDs, tile IDs, and source intervals where applicable. Matched and added items include the current occurrence_id for live edits, while removed items retain their saved document_id where available. The page limit covers occurrence and participant rows together.",
     "annotations": {"readOnlyHint": true, "openWorldHint": false},
     "inputSchema": {
       "type": "object",

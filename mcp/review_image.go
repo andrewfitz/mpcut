@@ -29,7 +29,8 @@ func reviewFrameResult(raw json.RawMessage) (*mcp.CallToolResult, error) {
 		return nil, err
 	}
 	batch, isBatch := fields["frames"]
-	if !isBatch {
+	// A sheet has one JPEG at the top level and metadata-only frame rows.
+	if !isBatch || string(fields["contact_sheet"]) == "true" {
 		image, err := reviewImage(fields)
 		if err != nil {
 			return nil, err

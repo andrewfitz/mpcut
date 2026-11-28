@@ -1,7 +1,7 @@
 [
   {
     "name": "review_editor_frame_read",
-    "description": "Return JPEGs inline from the open project: the playhead, one time, or up to 12 times in one call. Sequence, group and assembly times read the current edit; Output applies tile layouts and feed treatments and Source shows the untreated recording. The source clock reads any time in one recording by source_id or file, including material the edit no longer uses, for example what plays just before a cut. Start with the default 640-pixel picture, which is enough to identify a shot. Text is reliable only when it is about 8 pixels or taller in the returned picture, and smaller text can be misread without looking wrong. When the result reports native_width and native_height, the picture was reduced: to read on-screen text or other fine detail, ask again with region for that part of the frame at its own pixels, or with a larger max_edge for the whole frame. A region costs far fewer tokens than a large whole frame.",
+    "description": "Return JPEGs inline from the open project: the playhead, one time, or up to 12 times in one call. Sequence, group and assembly times read the current edit; Output applies tile layouts and feed treatments and Source shows the untreated recording. The source clock reads any time in one recording by source_id or file, including material the edit no longer uses, for example what plays just before a cut. Start with the default 640-pixel picture, which is enough to identify a shot. Text is reliable only when it is about 8 pixels or taller in the returned picture, and smaller text can be misread without looking wrong. When the result reports native_width and native_height, the picture was reduced: to read on-screen text or other fine detail, ask again with region for that part of the frame at its own pixels, or with a larger max_edge for the whole frame. A region costs far fewer tokens than a large whole frame. Set contact_sheet with multiple times to receive one tiled JPEG.",
     "annotations": {
       "readOnlyHint": true,
       "openWorldHint": false
@@ -67,7 +67,7 @@
           "type": "integer",
           "minimum": 160,
           "maximum": 3840,
-          "description": "Longest image edge in pixels. Defaults to 640. 1920 to 2576 reads small on-screen text in 4K footage. Token cost grows with the area, so prefer region for detail and lower this to 320 for a contact sheet of many times."
+          "description": "Longest edge in pixels of the returned image, including captions on a contact sheet. Individual frames default to 640 pixels. Use region for fine detail."
         },
         "region": {
           "type": "object",
@@ -105,6 +105,16 @@
               "description": "At least 0.01."
             }
           }
+        },
+        "contact_sheet": {
+          "type": "boolean",
+          "description": "With multiple times, return one JPEG containing the frames in request order. Each tile has a requested-time caption. Defaults to 320 pixels per thumbnail."
+        },
+        "tile_max_edge": {
+          "type": "integer",
+          "minimum": 160,
+          "maximum": 3840,
+          "description": "Maximum picture edge per contact-sheet tile. A 12-frame sheet defaults to four columns of up to 320-pixel thumbnails. With both size limits supplied, the sheet fits within max_edge. Every sheet fits within 3840 pixels and 1 MiB."
         }
       },
       "required": [
@@ -208,6 +218,23 @@
             "required": [
               "space"
             ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "tile_max_edge"
+            ]
+          },
+          "then": {
+            "required": [
+              "contact_sheet"
+            ],
+            "properties": {
+              "contact_sheet": {
+                "const": true
+              }
+            }
           }
         }
       ]

@@ -7,11 +7,37 @@ extension ProjectSessions {
         let prefix = "tiles_editor_"
         guard tool.hasPrefix(prefix) else { return nil }
         let operation = String(tool.dropFirst(prefix.count))
-        let request = try MCPTilesRequest(arguments)
         let revision = session.mcpRevision
         let mediaRevision = session.multicam.transcriptMediaRevision
         let revisionToken = "\(session.mcpHandle)/\(revision)/\(mediaRevision)"
         let project = session.transcript.project
+        var fields = arguments
+        if arguments["source_id"] != nil || arguments["clip_id"] != nil, let clips = project.sequenceClips {
+            let timeline = session.editor.timelineClips.filter { !$0.isStill }
+            if let clipID = fields["clip_id"] as? String,
+               !clips.contains(where: { $0.id == clipID }),
+               let occurrence = UUID(uuidString: clipID),
+               let index = timeline.firstIndex(where: { $0.id == occurrence }), clips.indices.contains(index) {
+                fields["clip_id"] = clips[index].id
+            }
+            if let sourceID = fields["source_id"] as? String,
+               !clips.contains(where: { $0.id == sourceID || $0.file == sourceID }),
+               let identity = UUID(uuidString: sourceID),
+               let index = timeline.firstIndex(where: { $0.sourceID == identity || $0.id == identity }),
+               clips.indices.contains(index) {
+                fields["source_id"] = clips[index].file
+            }
+        }
+        if operation == "scan", let clipID = fields["clip_id"] as? String {
+            guard fields["source_id"] == nil else {
+                throw MCPCommandError("invalid_arguments", "Supply source_id or clip_id to choose a recording.")
+            }
+            guard let clip = project.sequenceClips?.first(where: { $0.id == clipID }) else {
+                throw MCPCommandError("unknown_clip", "No sequence clip has the requested ID.")
+            }
+            fields["source_id"] = clip.file
+        }
+        let request = try MCPTilesRequest(fields)
         let savedDocument = session.isMulticam ? session.multicam.projectURL : session.editor.projectURL
         let draftDocument = session.isMulticam ? session.multicam.draft.url : session.editor.draft.url
         let fallback = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(session.id.uuidString + ".cut")
@@ -266,7 +292,8 @@ private enum MCPTilesWork {
     }
 
     static func pending(_ operation: String, _ input: Input, project: CutProject) throws -> Result {
-        let requested = try input.optional("source_id", as: String.self)
+        let requested = canonicalSourceID(try input.optional("source_id", as: String.self)
+            ?? input.optional("clip_id", as: String.self), project: project)
         if operation == "pending_read" {
             return try Result(project.pendingTileReview(requested).report())
         }
@@ -301,7 +328,13 @@ private enum MCPTilesWork {
             case .sequence, .stillSequence: ids = Array(Set(project.sequenceClips?.map(\.file) ?? [])).sorted()
             }
         }
-        if let id = try input.optional("source_id", as: String.self) {
+        // Timeline callers commonly have the stable clip occurrence ID. Accept
+        // that alias everywhere a Tiles operation selects a recording, then
+        // normalize it to the persisted source ID used by participant data.
+        let requestedValue = try input.optional("source_id", as: String.self)
+            ?? input.optional("clip_id", as: String.self)
+        if let requested = requestedValue {
+            let id = project.participantSourceID(for: requested)
             guard ids.contains(id) else { throw MCPCommandError("unknown_source", "Unknown picture source \(id).") }
             return id
         }
@@ -312,6 +345,13 @@ private enum MCPTilesWork {
             throw input.invalid("Supply source_id to choose a recording. Available IDs: \(ids.sorted().joined(separator: ", ")).")
         }
         return id
+    }
+
+    /// Sequence tools expose both a stable clip ID and the source path used by
+    /// participant analysis. Normalize either form before entering the core
+    /// participant APIs, which persist source IDs as paths for sequences.
+    static func canonicalSourceID(_ requested: String?, project: CutProject) -> String? {
+        requested.map { project.participantSourceID(for: $0) }
     }
 
     static func sourceURL(_ id: String, project: CutProject, document: URL) throws -> URL {
@@ -508,7 +548,8 @@ private enum MCPTilesWork {
         guard pendingToken == nil || (usesPending && !reconcile) else {
             throw input.invalid("Use review_token when accepting a pending review without a scan file or count overrides.")
         }
-        let id = try usesPending ? project.pendingTileSourceID(input.optional("source_id", as: String.self))
+        let id = try usesPending ? project.pendingTileSourceID(canonicalSourceID(
+            try input.optional("source_id", as: String.self) ?? input.optional("clip_id", as: String.self), project: project))
             : sourceID(input, project: project, scanned: reconcile || path == nil)
         var next = project
         if usesPending, !reconcile {
@@ -837,7 +878,7 @@ private extension MCPTilesWork {
             guard all || feeds != nil else { throw input.invalid("Choose all or one or more feed IDs.") }
             let clipID = try input.optional("clip_id", as: String.self)
             let clipSource = clipID.flatMap { id in project.sequenceClips?.first { $0.id == id }?.file }
-            let explicitSource = try input.optional("source_id", as: String.self)
+            let explicitSource = canonicalSourceID(try input.optional("source_id", as: String.self), project: project)
             let source = try explicitSource ?? clipSource ?? sourceID(input, project: project)
             let updated = try TileFeedAngles.usingFeeds(in: project, document: document, sourceID: source,
                                                        feedIDs: feeds ?? [], clipID: clipID, useSidecar: useSidecar,
@@ -879,7 +920,7 @@ private extension MCPTilesWork {
 
     static func layout(_ operation: String, _ input: Input, project: CutProject, document: URL) throws -> Result {
         let clipID = try input.optional("clip_id", as: String.self)
-        let source = try input.optional("source_id", as: String.self)
+        let source = canonicalSourceID(try input.optional("source_id", as: String.self), project: project)
         let available = project.tileLayoutListings
         if case .multicam = project {
             guard clipID == nil, source == nil else {
@@ -987,7 +1028,7 @@ private extension MCPTilesWork {
             guard input.values["source_id"] == nil else { throw input.invalid("Choose analysis_file or a project source.") }
             model = .init(scan: scan)
         } else {
-            let requested = try input.optional("source_id", as: String.self)
+            let requested = canonicalSourceID(try input.optional("source_id", as: String.self), project: project)
             let scanned = operation != "inspect"
                 || project.participants.sources.contains { requested == nil || requested == $0.sourceID }
                 || project.participants.pendingReviews.contains { requested == nil || requested == $0.sourceID }

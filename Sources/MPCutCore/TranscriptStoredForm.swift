@@ -384,6 +384,7 @@ enum TranscriptStoredForm {
             case error
             case warning
             case approximateClock = "approximate_clock"
+            case coverageIntervals = "coverage_intervals"
         }
 
         var id: String
@@ -402,6 +403,7 @@ enum TranscriptStoredForm {
         var error: String?
         var warning: String?
         var approximateClock: Bool?
+        var coverageIntervals: [TranscriptCoverageInterval]?
 
         /// A track's own words carry no observations, so they need no tables of their own.
         init(_ track: TranscriptTrack, tables: Tables) throws {
@@ -421,6 +423,7 @@ enum TranscriptStoredForm {
             error = track.error
             warning = track.warning
             approximateClock = track.approximateClock
+            coverageIntervals = track.coverageIntervals.isEmpty ? nil : track.coverageIntervals
         }
 
         func track(tables: Tables) throws -> TranscriptTrack {
@@ -428,7 +431,7 @@ enum TranscriptStoredForm {
                             origin: origin.value, sessionStart: sessionStart.value, coverage: coverage, role: role,
                             activity: providerActivity?.map(\.frame) ?? [], words: try words?.map { try $0.word(tables: tables) },
                             speakers: speakers, streamEvidence: streamEvidence, error: error, warning: warning,
-                            approximateClock: approximateClock)
+                            approximateClock: approximateClock, coverageIntervals: coverageIntervals ?? [])
         }
 
         init(from decoder: Decoder) throws {
@@ -450,6 +453,7 @@ enum TranscriptStoredForm {
             error = try fields.decodeIfPresent(String.self, forKey: .error)
             warning = try fields.decodeIfPresent(String.self, forKey: .warning)
             approximateClock = try fields.decodeIfPresent(Bool.self, forKey: .approximateClock)
+            coverageIntervals = try fields.decodeIfPresent([TranscriptCoverageInterval].self, forKey: .coverageIntervals)
         }
     }
 

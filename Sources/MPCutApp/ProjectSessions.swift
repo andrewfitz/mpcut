@@ -713,16 +713,19 @@ final class ProjectSessions: ObservableObject {
 
     /// Draft retention, then the recovery offer, then the shared cache limit. Called once by the app delegate
     /// after launch; every routine does nothing at its factory value.
-    func runLaunchMaintenance(drafts directory: URL = ProjectDraft.autosaveDirectory,
+    func runLaunchMaintenance(drafts directory: URL? = nil,
                               trash: @escaping @Sendable (URL) throws -> Void = {
                                   try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
                               }) async {
         let days = preferences.draftRetentionDays
         if days > 0 {
             let open = openDraftURLs
+            let directories = directory.map { [$0] } ?? ProjectDraft.recoveryDirectories
             // Retention and recovery lock the same draft folders, so the offer waits for retention.
-            _ = await Task.detached(priority: .utility) {
-                DraftRetention.run(days: days, open: open, directory: directory, trash: trash)
+            await Task.detached(priority: .utility) {
+                for directory in directories {
+                    _ = DraftRetention.run(days: days, open: open, directory: directory, trash: trash)
+                }
             }.value
         }
         offerDraftRecoveryAtLaunch(drafts: directory)
@@ -737,9 +740,10 @@ final class ProjectSessions: ObservableObject {
     }
 
     /// Offers the recoverable drafts once the launch window is ready, only when Settings asks for it and drafts exist.
-    func offerDraftRecoveryAtLaunch(drafts directory: URL = ProjectDraft.autosaveDirectory) {
+    func offerDraftRecoveryAtLaunch(drafts directory: URL? = nil) {
         guard preferences.offersDraftRecovery,
-              let files = try? ProjectDraft.recoverable(in: directory), !files.isEmpty else { return }
+              let files = try? (directory.map { try ProjectDraft.recoverable(in: $0) } ?? ProjectDraft.recoverable()),
+              !files.isEmpty else { return }
         launchDraftOffer = files
         scheduleLaunchDraftOffer()
     }

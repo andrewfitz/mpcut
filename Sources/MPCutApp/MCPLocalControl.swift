@@ -275,14 +275,16 @@ final class MCPLocalControl {
     private nonisolated static func prepareOperation(tool: String, arguments input: [String: Any],
                                                      wireIntegers: MCPSchemas.WireIntegers) async throws -> ([String: Any], (String, Data)?) {
         let schemas = try MCPSchemas.loaded.get()
-        let arguments = try schemas.validate(tool: tool, arguments: input, wireIntegers: wireIntegers)
+        var arguments = try schemas.validate(tool: tool, arguments: input, wireIntegers: wireIntegers)
         // File operations manage replay for their app-owned jobs independently.
         guard !MCPFileRequest.isFileTool(tool), let key = arguments["operation_id"] as? String else { return (arguments, nil) }
-        guard (schemas.inputs[tool]?["properties"] as? [String: Any])?["operation_id"] != nil, key.utf8.count <= 128, !key.isEmpty else {
-            throw MCPFailure("invalid_arguments", "Supply a unique operation ID of up to 128 bytes.")
+        guard (schemas.inputs[tool]?["properties"] as? [String: Any])?["operation_id"] != nil,
+              let id = UUID(uuidString: key) else {
+            throw MCPFailure("invalid_arguments", "Supply operation_id as a UUID.")
         }
+        arguments["operation_id"] = id.uuidString
         let fingerprint = try JSONSerialization.data(withJSONObject: [tool, arguments], options: [.sortedKeys])
-        return (arguments, (key, Data(SHA256.hash(data: fingerprint))))
+        return (arguments, (id.uuidString, Data(SHA256.hash(data: fingerprint))))
     }
 
     private func isExpired(_ operation: Operation, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
@@ -442,7 +444,8 @@ final class MCPLocalControl {
                 }
                 let clip = clips[i], start = offsets[i]
                 let end = try start.adding(clip.to.subtracting(clip.from))
-                entries.append(["id": timeline[i].id.uuidString, "type": "source", "document_id": clip.id, "file": clip.file,
+                entries.append(["id": timeline[i].id.uuidString, "occurrence_id": timeline[i].id.uuidString,
+                                "clip_id": clip.id, "type": "source", "document_id": clip.id, "file": clip.file,
                                 "source_id": timeline[i].sourceID.uuidString, "name": timeline[i].name,
                                 "source_from": clip.from.description, "source_to": clip.to.description,
                                 "sequence_from": start.description, "sequence_to": end.description])

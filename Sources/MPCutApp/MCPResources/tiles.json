@@ -6,7 +6,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "file": {"type": "string", "pattern": "^/", "description": "The input recording."},
         "output": {"type": "string", "pattern": "^/", "description": "The output scan JSON. With this option the job returns a small scan summary."},
@@ -31,26 +31,142 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
-        "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "output": {"type": "string", "pattern": "^/", "description": "The destination for the command’s output."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
-        "backend": {"type": "string", "enum": ["auto", "cpu-only", "gpu-required"], "description": "Detector backend."},
-        "sampling": {"type": "string", "enum": ["adaptive", "every-frame", "sparse"], "description": "Frame sampling mode."},
-        "feed_layout": {"type": "string", "minLength": 1, "description": "Detector layout hint such as auto or 2x2."},
-        "gallery_grid": {"type": "string", "minLength": 1, "description": "Expected gallery grid as COLSxROWS."},
-        "expected_feeds": {"type": "integer", "minimum": 1, "description": "The expected number of unique feeds. A mismatch requires review."},
-        "max_visible_tiles": {"type": "integer", "minimum": 1, "description": "The expected maximum visible tiles in one frame. A mismatch requires review."},
-        "include_scenes": {"type": "boolean", "description": "Include scene analysis in the scan."},
-        "no_sidecar": {"type": "boolean", "description": "Skip reading or writing the recording analysis cache."},
-        "resume_file": {"type": "string", "pattern": "^/", "description": "A partial scan to resume."},
-        "resume": {"type": "boolean", "description": "Resume this recording’s pending scan, or the checkpoint beside the supplied output path."},
-        "accept": {"type": "boolean", "description": "Accept the completed scan as one project edit."}
+        "project_handle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The open window handle from project_windows_list."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The revision from the latest editor state or tool result."
+        },
+        "output": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "The destination for the command’s output."
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Recording ID or sequence source, occurrence, or clip ID from project_editor_state_read. Also accepts a sequence source path."
+        },
+        "clip_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sequence clip ID or occurrence ID from project_editor_state_read. Supply this or source_id."
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "cpu-only",
+            "gpu-required"
+          ],
+          "description": "Detector backend."
+        },
+        "sampling": {
+          "type": "string",
+          "enum": [
+            "adaptive",
+            "every-frame",
+            "sparse"
+          ],
+          "description": "Frame sampling mode."
+        },
+        "feed_layout": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Detector layout hint such as auto or 2x2."
+        },
+        "gallery_grid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Expected gallery grid as COLSxROWS."
+        },
+        "expected_feeds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The expected number of unique feeds. A mismatch requires review."
+        },
+        "max_visible_tiles": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The expected maximum visible tiles in one frame. A mismatch requires review."
+        },
+        "include_scenes": {
+          "type": "boolean",
+          "description": "Include scene analysis in the scan."
+        },
+        "no_sidecar": {
+          "type": "boolean",
+          "description": "Skip reading or writing the recording analysis cache."
+        },
+        "resume_file": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "A partial scan to resume."
+        },
+        "resume": {
+          "type": "boolean",
+          "description": "Resume this recording’s pending scan, or the checkpoint beside the supplied output path."
+        },
+        "accept": {
+          "type": "boolean",
+          "description": "Accept the completed scan as one project edit."
+        }
       },
-      "required": ["project_handle"],
+      "required": [
+        "project_handle"
+      ],
+      "not": {
+        "required": [
+          "source_id",
+          "clip_id"
+        ]
+      },
       "additionalProperties": false,
-      "allOf": [{"if": {"not": {"required": ["output"]}}, "then": {"required": ["expected_revision"]}}, {"if": {"required": ["accept"], "properties": {"accept": {"const": true}}}, "then": {"required": ["expected_revision"]}}]
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "required": [
+                "output"
+              ]
+            }
+          },
+          "then": {
+            "required": [
+              "expected_revision"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "accept"
+            ],
+            "properties": {
+              "accept": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "expected_revision"
+            ]
+          }
+        }
+      ]
     }
   },
   {
@@ -60,11 +176,11 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "issues": {"type": "boolean", "description": "Return review issues and timestamps."},
@@ -88,7 +204,7 @@
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "issues": {"type": "boolean", "description": "Return review issues and timestamps."},
@@ -108,11 +224,11 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "at": {"type": "string", "minLength": 1, "description": "Source-clock timestamp."},
         "clock": {"type": "string", "enum": ["source"], "description": "Time coordinate for a Tiles query."},
         "issue_id": {"type": "string", "minLength": 1, "description": "Review issue ID from Tiles inspect."},
@@ -133,7 +249,7 @@
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "at": {"type": "string", "minLength": 1, "description": "Source-clock timestamp."},
         "clock": {"type": "string", "enum": ["source"], "description": "Time coordinate for a Tiles query."},
         "issue_id": {"type": "string", "minLength": 1, "description": "Review issue ID from Tiles inspect."},
@@ -151,10 +267,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Optional token from pending read or stage to accept only the reviewed pending choices."},
@@ -176,9 +292,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Optional token from pending read or stage to accept only the reviewed pending choices."},
         "expected_feeds": {"type": "integer", "minimum": 1, "description": "The expected number of unique feeds. A mismatch requires review."},
         "max_visible_tiles": {"type": "integer", "minimum": 1, "description": "The expected maximum visible tiles in one frame. A mismatch requires review."},
@@ -197,9 +313,9 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."}
       },
       "required": ["operation_id", "project_path"],
@@ -213,10 +329,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "The current review token from pending read."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
@@ -261,10 +377,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "The current review token from pending read."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true}
@@ -282,7 +398,7 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."}
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."}
       },
       "required": ["project_handle"],
       "additionalProperties": false
@@ -296,10 +412,10 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "The current review token from pending read."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "choices": {
           "type": "object",
           "description": "Complete replacement choices from pending read. Omitted fields take their empty defaults.",
@@ -341,10 +457,10 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "review_token": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "The current review token from pending read."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."}
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."}
       },
       "required": ["project_handle", "expected_revision", "review_token"],
       "additionalProperties": false
@@ -357,10 +473,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -382,9 +498,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "tile_id": {"type": "string", "minLength": 1, "description": "The tile ID from inspect."},
@@ -402,11 +518,11 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."}
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."}
       },
       "required": ["operation_id"],
       "additionalProperties": false,
@@ -423,7 +539,7 @@
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."}
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."}
       },
       "required": ["project_handle"],
       "additionalProperties": false
@@ -436,11 +552,11 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}
       },
       "required": ["operation_id", "feed_id"],
@@ -458,7 +574,7 @@
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}
       },
       "required": ["project_handle", "feed_id"],
@@ -472,7 +588,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
@@ -492,7 +608,7 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "name": {"type": "string", "minLength": 1, "description": "The display name for the feed."}
       },
@@ -507,10 +623,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -529,9 +645,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
         "name": {"type": "string", "minLength": 1, "description": "The display name for the feed."}
       },
@@ -546,10 +662,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -571,9 +687,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
         "mic_id": {"type": "string", "minLength": 1, "description": "The microphone lane or source ID."},
         "audio_stream_index": {"type": "integer", "minimum": 0, "description": "Zero-based absolute audio stream index."},
@@ -591,10 +707,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -616,9 +732,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
         "attachment_id": {"type": "string", "minLength": 1, "description": "The transcript attachment ID."},
         "track_id": {"type": "string", "minLength": 1, "description": "The transcript track ID."},
@@ -636,10 +752,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -661,9 +777,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -681,10 +797,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -703,9 +819,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
         "into_feed_id": {"type": "string", "minLength": 1, "description": "The feed that survives the merge."}
       },
@@ -720,10 +836,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -746,9 +862,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -767,10 +883,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -790,9 +906,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
         "treatment": {"type": "string", "enum": ["none", "blur", "cover", "remove"], "description": "Treatment applied to the feed’s visible appearances."},
         "color": {"type": "string", "minLength": 1, "description": "RGB color in hexadecimal."}
@@ -808,10 +924,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -831,9 +947,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}
@@ -849,10 +965,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -880,7 +996,7 @@
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -906,10 +1022,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -940,7 +1056,7 @@
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -968,7 +1084,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "output": {"type": "string", "pattern": "^/", "description": "Existing ISO delivery folder containing manifest.json."}
       },
@@ -998,10 +1114,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
@@ -1021,9 +1137,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "clip_id": {"type": "string", "minLength": 1, "description": "The occurrence ID from the project timeline."}
@@ -1040,10 +1156,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -1081,7 +1197,7 @@
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "all": {"type": "boolean", "description": "Select all feeds on the recording."},
         "feed_id": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."}, "description": "Repeat for multiple feed IDs."},
         "size": {"type": "string", "minLength": 1, "description": "Output dimensions as WIDTHxHEIGHT."},
@@ -1110,7 +1226,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
         "attachment_id": {"type": "string", "minLength": 1, "description": "The transcript attachment ID."},
@@ -1146,7 +1262,7 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
         "proposal": {"type": "object", "description": "The revision-bound proposal from tiles_editor_switches_propose."}
       },
@@ -1161,10 +1277,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
@@ -1184,9 +1300,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "A saved Tiles scan JSON file."},
         "apply": {"type": "boolean", "description": "Apply the reviewed reconciliation to the project.", "const": true},
         "review": {"type": "string", "minLength": 1, "description": "Review token returned by a reconciliation preview."}
@@ -1203,10 +1319,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -1226,9 +1342,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "grid": {"type": "string", "minLength": 1, "description": "Corrected even grid as COLSxROWS."}
@@ -1244,10 +1360,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -1273,9 +1389,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "clip_id": {"type": "string", "minLength": 1, "description": "The occurrence ID from the project timeline."},
@@ -1298,10 +1414,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "clip_id": {"type": "string", "minLength": 1, "description": "The occurrence ID from the project timeline."}
       },
       "required": ["operation_id", "project_path"],
@@ -1317,7 +1433,7 @@
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "clip_id": {"type": "string", "minLength": 1, "description": "The occurrence ID from the project timeline."}
       },
       "required": ["project_handle"],
@@ -1331,10 +1447,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -1356,9 +1472,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -1376,10 +1492,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -1401,9 +1517,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "feed_id": {"type": "string", "minLength": 1, "description": "The feed ID from feeds list."},
@@ -1421,10 +1537,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "tile_id": {"type": "string", "minLength": 1, "description": "The tile ID from inspect."},
@@ -1444,9 +1560,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "tile_id": {"type": "string", "minLength": 1, "description": "The tile ID from inspect."},
         "at": {"type": "string", "minLength": 1, "description": "Source-clock timestamp."},
         "new_tile_id": {"type": "string", "minLength": 1, "description": "Stable ID for the new tile."}
@@ -1462,10 +1578,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it for an identical retry."},
         "working_directory": {"type": "string", "pattern": "^/", "description": "Base directory for relative paths inside requests and saved documents."},
         "project_path": {"type": "string", "pattern": "^/", "description": "The saved .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Write the updated project to this .cut path."},
         "in_place": {"type": "boolean", "description": "Update the saved project in place.", "const": true},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
@@ -1485,9 +1601,9 @@
       "type": "object",
       "properties": {
         "project_handle": {"type": "string", "minLength": 1, "description": "The open window handle from project_windows_list."},
-        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt."},
+        "operation_id": {"type": "string", "minLength": 1, "maxLength": 128, "description": "UUID for this operation. Reuse it for an identical retry.", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
         "expected_revision": {"type": "integer", "minimum": 0, "description": "The revision from the latest editor state or tool result."},
-        "source_id": {"type": "string", "minLength": 1, "description": "The recording ID. Select it when multiple recordings are eligible."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible."},
         "from": {"type": "string", "minLength": 1, "description": "Inclusive source-clock start as a timestamp."},
         "to": {"type": "string", "minLength": 1, "description": "Exclusive source-clock end as a timestamp."},
         "tile_id": {"type": "string", "minLength": 1, "description": "The tile ID from inspect."}

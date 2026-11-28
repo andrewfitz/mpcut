@@ -7,16 +7,19 @@ import XCTest
 final class MCPLocalControlTests: XCTestCase {
     func testSplitToolsRejectRetiredSelectorsAndCrossFamilyActions() throws {
         let schemas = try MCPSchemas.loaded.get()
+        XCTAssertThrowsError(try schemas.validate(tool: "project_create", arguments: ["operation_id": "x"])) { error in
+            XCTAssertTrue(error.localizedDescription.contains("UUID"))
+        }
         let audioPolicy = MulticamAudioPolicy.fixed(.init(source: "mic", stream: 2))
         let audio = try JSONSerialization.jsonObject(with: MCPSchemas.encodeResult(audioPolicy))
         XCTAssertNoThrow(try schemas.validate(tool: "multicam_setup_confirm", arguments: [
-            "project_handle": "window", "operation_id": "setup", "expected_revision": 0, "audio": audio
+            "project_handle": "window", "operation_id": UUID().uuidString, "expected_revision": 0, "audio": audio
         ]))
         XCTAssertThrowsError(try schemas.validate(tool: "project_editor_state_read", arguments: ["project": "old"]))
         XCTAssertThrowsError(try schemas.validate(tool: "project_editor_state_read", arguments: ["project_path": "/tmp/demo.cut"]))
-        XCTAssertThrowsError(try schemas.validate(tool: "project_open", arguments: ["operation_id": "open", "project_handle": "window"]))
+        XCTAssertThrowsError(try schemas.validate(tool: "project_open", arguments: ["operation_id": UUID().uuidString, "project_handle": "window"]))
         XCTAssertNoThrow(try schemas.validate(tool: "project_editor_state_read", arguments: ["project_handle": "window"]))
-        let edit: [String: Any] = ["project_handle": "window", "expected_revision": 1, "operation_id": "edit"]
+        let edit: [String: Any] = ["project_handle": "window", "expected_revision": 1, "operation_id": UUID().uuidString]
         for retired in ["render_project", "configure_silence", "set_playback", "sequence_control"] {
             XCTAssertThrowsError(try schemas.validate(tool: retired, arguments: edit))
         }
@@ -42,19 +45,19 @@ final class MCPLocalControlTests: XCTestCase {
         XCTAssertNoThrow(try schemas.validate(tool: "project_editor_state_read", arguments: ["project_handle": "a", "offset": Int.max]))
         XCTAssertThrowsError(try schemas.validate(tool: "project_editor_state_read", arguments: ["project_handle": "a", "offset": UInt64.max]))
         let threshold: (Any) -> [String: Any] = { ["project_handle": "a", "expected_revision": 0,
-                                                   "operation_id": "threshold", "silence_threshold_db": $0] }
+                                                   "operation_id": UUID().uuidString, "silence_threshold_db": $0] }
         for value: Any in [NSNull(), -36.5] as [Any] {
             XCTAssertNoThrow(try schemas.validate(tool: "silence_editor_threshold_set", arguments: threshold(value)))
         }
         for value: Any in [true, "auto", -121] as [Any] {
             XCTAssertThrowsError(try schemas.validate(tool: "silence_editor_threshold_set", arguments: threshold(value)))
         }
-        let playback: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": "playback-rate", "action": "speed"]
+        let playback: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": UUID().uuidString, "action": "speed"]
         let rate: (Any) -> [String: Any] = { playback.merging(["rate": $0]) { _, new in new } }
         XCTAssertThrowsError(try schemas.validate(tool: "playback_transport_control", arguments: rate(true)))
         XCTAssertThrowsError(try schemas.validate(tool: "playback_transport_control", arguments: rate(3.0)))
         XCTAssertNoThrow(try schemas.validate(tool: "playback_transport_control", arguments: rate(1.25)))
-        let still: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": "image-edit",
+        let still: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": UUID().uuidString,
                                     "path": "/tmp/card.png"]
         let insert = still.merging(["space": "assembly", "at": "0", "duration": "1"]) { _, new in new }
         let replacement = still.merging(["space": "group", "from": "0", "to": "1"]) { _, new in new }
@@ -67,7 +70,7 @@ final class MCPLocalControlTests: XCTestCase {
                 XCTAssertThrowsError(try schemas.validate(tool: arguments["at"] == nil ? "still_editor_picture_replace" : "still_editor_placement_insert", arguments: mixed), key)
             }
         }
-        let spacing: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": "spacing"]
+        let spacing: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": UUID().uuidString]
         XCTAssertNoThrow(try schemas.validate(tool: "timeline_clips_space", arguments: spacing.merging(["duration": "0"]) { _, new in new }))
         XCTAssertNoThrow(try schemas.validate(tool: "timeline_clips_space", arguments: spacing.merging(["source_timing": true]) { _, new in new }))
         XCTAssertThrowsError(try schemas.validate(tool: "timeline_clips_space", arguments: spacing))
@@ -89,7 +92,7 @@ final class MCPLocalControlTests: XCTestCase {
                                         ["region": ["x": 0.5, "y": 0, "width": 0.5]], ["region": ["x": 2, "y": 0, "width": 0.5, "height": 1]]] {
             XCTAssertThrowsError(try schemas.validate(tool: "review_editor_frame_read", arguments: frame.merging(rejected) { _, new in new }), "\(rejected)")
         }
-        let output: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": "frame-export", "output": "/tmp/review"]
+        let output: [String: Any] = ["project_handle": "a", "expected_revision": 0, "operation_id": UUID().uuidString, "output": "/tmp/review"]
         XCTAssertThrowsError(try schemas.validate(tool: "review_editor_frames_export",
                                                    arguments: output.merging(["selection": "times"]) { _, new in new }))
         XCTAssertNoThrow(try schemas.validate(tool: "review_editor_frames_export",
@@ -150,11 +153,11 @@ final class MCPLocalControlTests: XCTestCase {
             XCTAssertEqual((wrongVersion["error"] as? [String: String])?["code"], "bridge_version")
         }
         let fractionalPreference = try await socketReply(
-            #"{"version":2.0,"tool":"preferences_set","arguments":{"operation_id":"fractional-volume","key":"playback_preview_volume_fraction","value":0.375}}"#,
+            #"{"version":2.0,"tool":"preferences_set","arguments":{"operation_id":"b41b36c1-3e89-4cf5-a2fb-a3066c6f39ad","key":"playback_preview_volume_fraction","value":0.375}}"#,
             directory: directory)
         XCTAssertEqual((fractionalPreference["result"] as? [String: Any])?["playback_preview_volume_fraction"] as? Double, 0.375)
         let fractionalHistoryLimit = try await socketReply(
-            #"{"version":2,"tool":"preferences_set","arguments":{"operation_id":"fractional-history","key":"history_max_steps","value":1.0000000000000001}}"#,
+            #"{"version":2,"tool":"preferences_set","arguments":{"operation_id":"9d5ca5f8-8ca1-4bee-82a8-46418f2315e7","key":"history_max_steps","value":1.0000000000000001}}"#,
             directory: directory)
         XCTAssertEqual((fractionalHistoryLimit["error"] as? [String: String])?["code"], "invalid_arguments")
         let fractionalOrder = try await socketReply(

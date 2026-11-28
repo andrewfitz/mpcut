@@ -18,6 +18,26 @@ final class MulticamMCPTests: XCTestCase {
     }
 
     @MainActor
+    func testTimelineMarkersPersistOnTheGroupClock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = try model(in: directory)
+        defer { model.reset() }
+        let markerTime = try XCTUnwrap(model.project?.range.from)
+        let add = try await model.mcpCommand(tool: "timeline_marker_add", arguments: [
+            "time": markerTime.description, "name": "Switch review", "marker_id": "review"
+        ]) {}
+        XCTAssertEqual((add?["marker"] as? [String: Any])?["id"] as? String, "review")
+        XCTAssertEqual(model.project?.analysisAnnotations.timelineMarkers.first?.id, "review")
+        let read = try await model.mcpCommand(tool: "timeline_marker_read", arguments: [:]) {}
+        XCTAssertEqual((read?["markers"] as? [[String: Any]])?.count, 1)
+        _ = try await model.mcpCommand(tool: "timeline_marker_remove", arguments: ["marker_id": "review"]) {}
+        XCTAssertTrue(model.project?.analysisAnnotations.timelineMarkers.isEmpty == true)
+        model.undo()
+        XCTAssertEqual(model.project?.analysisAnnotations.timelineMarkers.first?.id, "review")
+    }
+
+    @MainActor
     func testSplitTargetsSecondOccurrenceAndUsesNativeHistory() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -149,7 +149,7 @@ open dist/MPCut.app
 
 The checkout’s packaged app is `dist/MPCut.app`. To check it before installation, run `dist/MPCut.app/Contents/Helpers/mpcut --version --json`. Building in `dist` leaves the installed copy in Applications at its existing version. Use `python3 scripts/package-desktop-plugins.py` to refresh the packages in `dist/desktop-plugins/`. [Desktop plugin setup](docs/DESKTOP-PLUGINS.md)
 
-Use `./scripts/build-app.sh /Applications` to install the source build there for the CLI examples above.
+Use `./scripts/build-app.sh /Applications` to install the source build there for the CLI examples above. Each bundle build takes the next build number, shown after the version in **About MPCut** (for example “Version 2.0.0 (33)”). The counter is kept in the repository’s Git folder, so every worktree continues one sequence.
 
 MPCut requires its participant-analysis dependency for every supported build. Set `MPCUT_TILETRAIL_PREFIX` to the directory containing the matching `include/tiletrail.h` and `lib/libtiletrail.a` when running `swift build`, `swift build --build-tests`, or `scripts/build-app.sh`. MPCut exposes participant analysis, layout detection and adaptive scanning through its normal app, CLI and MCP interfaces. Run the resulting macOS test host through Backstage as described in AGENTS.md. [Tiles editing guide](docs/PARTICIPANTS.md)
 

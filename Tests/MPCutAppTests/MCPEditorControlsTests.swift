@@ -167,7 +167,7 @@ final class MCPEditorControlsTests: XCTestCase {
         XCTAssertNoThrow(try schemas.validate(tool: "recent_files_list", arguments: [:]))
         XCTAssertNoThrow(try schemas.validate(tool: "recent_files_clear", arguments: [:]))
         let format: [String: Any] = ["width": 64, "height": 36, "cadence": "1/30", "codec": "h264", "container": "mp4"]
-        var insert: [String: Any] = ["project_handle": "window", "expected_revision": 0, "operation_id": "first-gap",
+        var insert: [String: Any] = ["project_handle": "window", "expected_revision": 0, "operation_id": UUID().uuidString,
                                      "space": "sequence", "at": "0", "duration": "1", "initial_format": format]
         XCTAssertNoThrow(try schemas.validate(tool: "timeline_gap_insert", arguments: insert))
         insert["initial_format"] = format.merging(["width": true]) { _, new in new }

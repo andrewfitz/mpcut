@@ -22,7 +22,7 @@ final class MCPProjectOutputTests: XCTestCase {
 
     func testLiveOutputEditRequiresRevisionAndOperationID() throws {
         let schema = try MCPSchemas.loaded.get()
-        var arguments: [String: Any] = ["project_handle": "editor", "width": 720, "operation_id": "output-change"]
+        var arguments: [String: Any] = ["project_handle": "editor", "width": 720, "operation_id": UUID().uuidString]
         XCTAssertThrowsError(try schema.validate(tool: "project_editor_output_set", arguments: arguments))
         arguments["expected_revision"] = 1
         XCTAssertNoThrow(try schema.validate(tool: "project_editor_output_set", arguments: arguments))
@@ -66,7 +66,7 @@ final class MCPProjectOutputTests: XCTestCase {
         let initial = session.outputSettingsProject
         let cursor = session.editor.historyCursor
         var request = target
-        request["operation_id"] = "set-output"
+        request["operation_id"] = UUID().uuidString
         request["expected_revision"] = revision
         request["width"] = 1080
         request["frame_rate"] = "25"
@@ -80,7 +80,7 @@ final class MCPProjectOutputTests: XCTestCase {
 
         let replay = try await bridge.perform(tool: "project_editor_output_set", arguments: request)
         XCTAssertEqual(replay["revision"] as? Int, result["revision"] as? Int)
-        request["operation_id"] = "set-output-stale"
+        request["operation_id"] = UUID().uuidString
         do {
             _ = try await bridge.perform(tool: "project_editor_output_set", arguments: request)
             XCTFail("A fresh operation must reject a stale revision.")

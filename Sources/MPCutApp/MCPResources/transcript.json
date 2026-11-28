@@ -20,7 +20,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -78,7 +79,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -135,7 +137,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -188,7 +191,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -240,7 +244,8 @@
               "type": "string"
             },
             "operation_id": {
-              "type": "string"
+              "type": "string",
+              "description": "Unique operation ID for identical retries."
             },
             "options": {
               "type": "object"
@@ -270,7 +275,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -332,7 +338,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -382,7 +389,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -432,7 +440,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -490,7 +499,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -614,7 +624,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -710,7 +721,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -816,7 +828,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -874,7 +887,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -985,7 +999,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1093,7 +1108,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1203,7 +1219,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1315,7 +1332,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1425,7 +1443,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1575,7 +1594,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1708,7 +1728,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -1820,7 +1841,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -2025,7 +2047,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -2233,7 +2256,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -2441,7 +2465,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -2540,7 +2565,8 @@
           "minLength": 1,
           "maxLength": 36,
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -2623,7 +2649,7 @@
   },
   {
     "name": "transcript_editor_words_read",
-    "description": "Page words in the selected transcript clock and scope. Rows are compact: id, word_id, text, from, to, speaker, and the recording when it differs between rows; a recording shared by the whole page is under shared. Set lines to read dialogue as one row per utterance, the cheapest way to read a transcript. Set verbose for full word records.",
+    "description": "Page words in the selected transcript clock and scope. Rows are compact: id, word_id, text, from, to, speaker, and the recording when it differs between rows; a recording shared by the whole page is under shared. Set lines to read dialogue as one row per utterance, the cheapest way to read a transcript. Long IDs use short handles that live transcript tools accept directly at the same timeline and transcript revisions in this open project. An occurrence handle alone can fill first_word_id or last_word_id in a selection. Set compact_ids to false for canonical IDs inline. Set include_id_map to true to return a handle-to-ID map.",
     "annotations": {
       "readOnlyHint": true,
       "openWorldHint": false
@@ -2737,6 +2763,14 @@
         "lines": {
           "type": "boolean",
           "description": "Group this page's words into dialogue lines: text, from, to, speaker, a word count, and the first and last word and occurrence IDs a selection takes. Offset, limit and next_offset still count words. Not with verbose."
+        },
+        "compact_ids": {
+          "type": "boolean",
+          "description": "Omit for short handles on compact reads or canonical IDs on verbose reads. True returns short handles. False returns canonical IDs inline."
+        },
+        "include_id_map": {
+          "type": "boolean",
+          "description": "Return a map of the short handles on this page to their canonical IDs. Defaults to false. Has no effect when compact_ids is false."
         }
       },
       "required": [
@@ -2747,7 +2781,7 @@
   },
   {
     "name": "transcript_editor_words_search",
-    "description": "Find a phrase. Each match is one compact row: the matched text, from, to, speaker, the first and last word and occurrence IDs a selection takes, and the surrounding words as before and after text. Set verbose for full word records.",
+    "description": "Find a phrase. Each match is one compact row: the matched text, from, to, speaker, the first and last word and occurrence IDs a selection takes, and the surrounding words as before and after text. Long IDs use short handles that live transcript tools accept directly at the same timeline and transcript revisions in this open project. An occurrence handle alone can fill first_word_id or last_word_id in a selection. Set compact_ids to false for canonical IDs inline. Set include_id_map to true to return a handle-to-ID map.",
     "annotations": {
       "readOnlyHint": true,
       "openWorldHint": false
@@ -2858,6 +2892,14 @@
         "verbose": {
           "type": "boolean",
           "description": "Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows."
+        },
+        "compact_ids": {
+          "type": "boolean",
+          "description": "Omit for short handles on compact searches or canonical IDs on verbose searches. True returns short handles. False returns canonical IDs inline."
+        },
+        "include_id_map": {
+          "type": "boolean",
+          "description": "Return a map of the short handles on this page to their canonical IDs. Defaults to false. Has no effect when compact_ids is false."
         }
       },
       "required": [
@@ -4557,7 +4599,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "selection": {
           "type": "object",
@@ -4732,7 +4776,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "edit": {
           "type": "object",
@@ -5097,7 +5143,7 @@
   },
   {
     "name": "transcript_editor_edit_apply",
-    "description": "Apply the reviewed edit to its owning project revision.",
+    "description": "Apply the reviewed edit to its owning project revision. The response includes the reviewed boundaries and affected occurrences.",
     "annotations": {
       "readOnlyHint": false,
       "openWorldHint": false
@@ -5131,7 +5177,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "plan_id": {
           "type": "string",
@@ -5160,7 +5208,7 @@
   },
   {
     "name": "transcript_editor_excerpt_queue",
-    "description": "Capture the reviewed excerpt in the export queue.",
+    "description": "Capture the reviewed excerpt in the export queue. The response includes the reviewed boundaries and affected occurrences.",
     "annotations": {
       "readOnlyHint": false,
       "openWorldHint": false
@@ -5194,7 +5242,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "plan_id": {
           "type": "string",
@@ -5317,7 +5367,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "selection": {
           "type": "object",
@@ -5852,6 +5904,73 @@
     }
   },
   {
+    "name": "transcript_editor_speaker_rename",
+    "description": "Rename a speaker throughout an attached transcript, including caption and transcript exports.",
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Opaque handle from project_windows_list."
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Pin the timeline revision to an earlier response."
+        },
+        "expected_transcript_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Pin the transcript-state revision to an earlier response."
+        },
+        "result_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Result identity returned by the attachment or prior transcript page."
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "attachment_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID."
+        },
+        "speaker_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "project_handle",
+        "expected_revision",
+        "expected_transcript_revision",
+        "result_id",
+        "operation_id",
+        "speaker_id",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "transcript_editor_excerpt_save",
     "description": "Write a captured excerpt as an editable project.",
     "annotations": {
@@ -5871,7 +5990,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "queue_id": {
           "type": "string",
@@ -5946,7 +6067,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "path": {
           "type": "string",
@@ -6148,7 +6271,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "bindings": {
           "type": "array",
@@ -6323,7 +6448,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -6373,7 +6500,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Replay key. Reuse it only with identical arguments."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "path": {
           "type": "string",
@@ -6667,6 +6796,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "Fresh UUID for each distinct start, cancel or retry request."
         },
         "policy": {
@@ -6768,6 +6898,153 @@
         "operation_id",
         "expected_revision",
         "expected_transcript_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "transcript_editor_transcribe_range",
+    "description": "Ensure durable recognition for a bounded current-timeline range.",
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Opaque handle from project_windows_list."
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Pin the timeline revision to an earlier response."
+        },
+        "expected_transcript_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Pin the transcript-state revision to an earlier response."
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Fresh UUID for each distinct start, cancel or retry request."
+        },
+        "policy": {
+          "type": "string",
+          "enum": [
+            "reuse",
+            "resume",
+            "restart"
+          ],
+          "default": "reuse"
+        },
+        "download": {
+          "type": "boolean",
+          "description": "Explicitly permit the helper to download a missing model."
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "engine": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "Transcriberrr engine name. When omitted, the app uses Settings → Transcripts → Preferred engine; Automatic, or a preferred engine that cannot run on this Mac, resolves to qwen3, then the first available engine. File jobs and the CLI use qwen3 and never read desktop Settings."
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "language": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "expected_speakers": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "diarization": {
+              "type": "boolean"
+            },
+            "selected_tracks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "minItems": 0,
+              "maxItems": 1000
+            },
+            "track_options": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "isolated_mic",
+                      "mixed_audio"
+                    ]
+                  },
+                  "speaker": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "attachment_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Attachment from transcript_editor_attachments_list."
+        },
+        "result_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Result identity returned by the attachment or prior transcript page."
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Inclusive current-timeline start as an exact timestamp."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exclusive current-timeline end as an exact timestamp."
+        }
+      },
+      "required": [
+        "project_handle",
+        "operation_id",
+        "expected_revision",
+        "expected_transcript_revision",
+        "from",
+        "to"
       ],
       "additionalProperties": false
     }
@@ -6982,6 +7259,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "Fresh UUID for each distinct start, cancel or retry request."
         },
         "job_id": {
@@ -7039,6 +7317,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "Fresh UUID for each distinct start, cancel or retry request."
         },
         "job_id": {
@@ -7110,6 +7389,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "Fresh UUID for each distinct start, cancel or retry request."
         },
         "attachment_id": {

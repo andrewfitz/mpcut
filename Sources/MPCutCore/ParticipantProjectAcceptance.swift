@@ -1,6 +1,15 @@
 import Foundation
 
 extension CutProject {
+    /// Sequence participant data is keyed by source path. Explicit paths keep
+    /// their meaning even if a clip ID happens to have the same spelling.
+    package func participantSourceID(for requested: String) -> String {
+        guard let clips = sequenceClips, !clips.contains(where: { $0.file == requested }) else {
+            return requested
+        }
+        return clips.first(where: { $0.id == requested })?.file ?? requested
+    }
+
     package mutating func applyParticipantEdits(_ edits: ParticipantProject, relativeTo document: URL) throws {
         try edits.validate()
         var edits = edits

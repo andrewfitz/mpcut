@@ -32,7 +32,7 @@ struct StillImageTarget: Sendable {
         default: throw StillImage.error("still_color", "Unsupported still program transfer \(canvas.transfer).")
         }
         switch canvas.primaries.lowercased() {
-        case "bt709", "rec709", "srgb": primaries = .bt709
+        case "bt709", "bt470bg", "rec709", "srgb": primaries = .bt709
         case "bt2020", "rec2020", "bt2100": primaries = .bt2020
         case "display-p3", "displayp3", "p3", "smpte432": primaries = .displayP3
         default: throw StillImage.error("still_color", "Unsupported still program primaries \(canvas.primaries).")

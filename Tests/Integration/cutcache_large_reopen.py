@@ -44,7 +44,7 @@ def run(products, folder):
     del canonical
     assets[digest] = transcript
     document["transcripts"]["attachments"][0]["asset"]["sha256"] = digest
-    draft = (folder / "home/Library/Autosave Information/com.mpcut.desktop" / operation() / "Untitled.cut")
+    draft = (folder / "home/Library/Application Support/MPCut/Drafts" / operation() / "Untitled.cut")
     draft.parent.mkdir(parents=True)
     with draft.open("w") as stream:
         json.dump(document, stream, separators=(",", ":"))
@@ -69,9 +69,12 @@ def run(products, folder):
 
     saved = folder / "saved.cut"
     with hidden_editor(desktop, base, folder) as display, closing(client(display)) as live:
-        drafts = live.call("project_drafts_list")["drafts"]
-        assert str(draft) in [item["draft_path"] for item in drafts], drafts
+        listing = live.call("project_drafts_list")
+        assert listing["available"], listing
+        drafts = listing["drafts"]
+        assert any(item["draft_path"] == str(draft) and item["modified"] for item in drafts), drafts
         handle = live.call("project_draft_recover", draft_path=str(draft), operation_id=operation())["project_handle"]
+        assert str(draft) not in [item["draft_path"] for item in live.call("project_drafts_list")["drafts"]]
         assert_word(live.call("transcript_editor_occurrences_locate", project_handle=handle,
                               space="source", word_id=word["i"], verbose=True))
         mutate(live, handle, "silence_editor_threshold_set", silence_threshold_db=-37.5)

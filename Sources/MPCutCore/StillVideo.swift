@@ -285,7 +285,7 @@ extension StillVideoGenerator {
                                       denominator: max(1, video.sampleAspectRatio.numerator)) : video.sampleAspectRatio
             try StillImage.validateDimensions(width, height, maximumPixels: 8_192 * 4_320)
             guard sar > .zero, sar.numerator <= Int32.max, sar.denominator <= Int32.max,
-                  ["bt709", "smpte170m", "bt2020", "smpte432"].contains(primaries),
+                  ["bt709", "smpte170m", "bt470bg", "bt2020", "smpte432"].contains(primaries),
                   ["bt709", "smpte170m", "iec61966-2-1", "smpte2084", "arib-std-b67"].contains(transfer) else {
                 throw Self.unsupported("The picture geometry or color interpretation is unsupported.")
             }

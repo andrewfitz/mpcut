@@ -37,6 +37,49 @@ final class ProjectDraftTests: XCTestCase {
         XCTAssertTrue(try ProjectDraft.recoverable(in: directory).isEmpty)
     }
 
+    func testDefaultRecoveryListsAndReservesUnlockedDraftsInBothDirectories() throws {
+        let draft = ProjectDraft()
+        let legacy = ProjectDraft(directory: ProjectDraft.legacyAutosaveDirectory)
+        defer { draft.discard(); legacy.discard() }
+        let bytes = Data("test".utf8)
+        try draft.write { try bytes.write(to: $0) }
+        try legacy.write { try bytes.write(to: $0) }
+        let currentFile = try XCTUnwrap(draft.url)
+        let legacyFile = try XCTUnwrap(legacy.url)
+        func listed() throws -> Set<URL> { Set(try ProjectDraft.recoverable().map { $0.resolvingSymlinksInPath() }) }
+        XCTAssertFalse(try listed().contains(currentFile))
+        XCTAssertFalse(try listed().contains(legacyFile))
+        draft.relinquish()
+        legacy.relinquish()
+        XCTAssertTrue(try listed().contains(currentFile))
+        XCTAssertTrue(try listed().contains(legacyFile))
+        XCTAssertTrue(ProjectDraft.isManaged(currentFile))
+        XCTAssertTrue(ProjectDraft.isManaged(legacyFile))
+        XCTAssertTrue(draft.adopt(try draft.reserveIfRecoverable(currentFile)))
+        XCTAssertTrue(legacy.adopt(try ProjectDraft.reserveIfRecoverable(legacyFile)))
+    }
+
+    func testRecoveryListingUsesAppStorageWhenLegacyDirectoryIsDenied() throws {
+        let previous = directory.appendingPathComponent("Previous", isDirectory: true)
+        let current = directory.appendingPathComponent("Current", isDirectory: true)
+        let manager = FileManager.default
+        try manager.createDirectory(at: previous, withIntermediateDirectories: true)
+        try manager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: previous.path)
+        defer { try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: previous.path) }
+
+        let empty = try ProjectDraft.recoveryListing(in: current, legacyDirectory: previous)
+        XCTAssertTrue(empty.legacyUnavailable)
+        XCTAssertTrue(empty.drafts.isEmpty)
+
+        let draft = ProjectDraft(directory: current)
+        try draft.write { try Data().write(to: $0) }
+        let file = try XCTUnwrap(draft.url)
+        draft.relinquish()
+        let populated = try ProjectDraft.recoveryListing(in: current, legacyDirectory: previous)
+        XCTAssertTrue(populated.legacyUnavailable)
+        XCTAssertEqual(populated.drafts.map { $0.resolvingSymlinksInPath() }, [file])
+    }
+
     func testFailedWriteCanRetryAndSecondWindowOwnsSeparateFile() throws {
         let first = ProjectDraft(directory: directory)
         let second = ProjectDraft(directory: directory)

@@ -3,6 +3,22 @@ import Foundation
 /// Source-clock evidence retained by an editor's decisions. Rebuildable detector
 /// output belongs in the recording cache until a user names one of its views.
 public struct ProjectAnalysisAnnotations: Codable, Equatable, Sendable {
+    public struct TimelineMarker: Codable, Equatable, Identifiable, Sendable {
+        public var id: String
+        public var time: RationalTime
+        public var name: String
+        public var note: String?
+
+        public init(id: String, time: RationalTime, name: String, note: String? = nil) {
+            self.id = id
+            self.time = time
+            self.name = name
+            self.note = note
+        }
+
+        private enum CodingKeys: String, CodingKey { case id, time, name, note }
+    }
+
     public struct SilenceThreshold: Codable, Equatable, Sendable {
         public var file: String
         public var sourceStamp: SceneSourceStamp
@@ -27,11 +43,17 @@ public struct ProjectAnalysisAnnotations: Codable, Equatable, Sendable {
     public var scenes: [SceneReport] = []
     public var silence: [SilenceThreshold] = []
     public var multicamThresholdDB: Double?
+    private var storedTimelineMarkers: [TimelineMarker]?
+    public var timelineMarkers: [TimelineMarker] {
+        get { storedTimelineMarkers ?? [] }
+        set { storedTimelineMarkers = newValue.isEmpty ? nil : newValue }
+    }
 
     enum CodingKeys: String, CodingKey {
         case storedPauseReviews = "pause_reviews"
         case scenes, silence
         case multicamThresholdDB = "multicam_threshold_db"
+        case storedTimelineMarkers = "timeline_markers"
     }
 
     public init() {}
@@ -47,10 +69,13 @@ public struct ProjectAnalysisAnnotations: Codable, Equatable, Sendable {
         if fields.contains(.multicamThresholdDB) {
             multicamThresholdDB = try fields.decode(Double.self, forKey: .multicamThresholdDB)
         }
+        if fields.contains(.storedTimelineMarkers) {
+            timelineMarkers = try fields.decode([TimelineMarker].self, forKey: .storedTimelineMarkers)
+        }
     }
 
     public var isEmpty: Bool {
-        scenes.isEmpty && silence.isEmpty && multicamThresholdDB == nil && pauseReviews.isEmpty
+        scenes.isEmpty && silence.isEmpty && multicamThresholdDB == nil && pauseReviews.isEmpty && timelineMarkers.isEmpty
     }
 
     package func evidence(for path: String) -> Set<AnalysisSourceEvidence> {
@@ -145,9 +170,16 @@ public struct ProjectAnalysisAnnotations: Codable, Equatable, Sendable {
             let evidence: AnalysisSourceEvidence
             let stream: Int?
         }
-        for review in pauseReviews { try review.validate() }
-        var seen = Set<Source>()
         let invalid = CutError(code: "invalid_analysis_annotations", message: "The saved analysis choices contain invalid source evidence or values.")
+        for review in pauseReviews { try review.validate() }
+        var markerIDs = Set<String>()
+        for marker in timelineMarkers {
+            guard !marker.id.isEmpty, marker.id.count <= 512,
+                  !marker.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  marker.name.count <= 512, marker.note?.count ?? 0 <= 4096,
+                  marker.time >= .zero, markerIDs.insert(marker.id).inserted else { throw invalid }
+        }
+        var seen = Set<Source>()
         guard multicamThresholdDB.map({ (-120...0).contains($0) }) ?? true else { throw invalid }
         for item in silence {
             guard ProjectFile.validMediaPath(item.file), item.stream == item.sourceEvidence.stream, (-120...0).contains(item.thresholdDB),

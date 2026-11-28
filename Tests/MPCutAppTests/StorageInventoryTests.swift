@@ -56,12 +56,15 @@ final class StorageInventoryTests: XCTestCase {
         XCTAssertEqual(standard.generatedStills?.path.hasSuffix("Caches/MPCut/GeneratedStills-v1"), true)
         XCTAssertEqual(standard.transcriptJobs.map(\.lastPathComponent), [".transcript-jobs", "TranscriptJobs"])
         XCTAssertEqual(standard.untitledDrafts, ProjectDraft.autosaveDirectory)
+        XCTAssertEqual(standard.urls(for: .untitledDrafts), ProjectDraft.recoveryDirectories)
         XCTAssertTrue(standard.agentReceipts.path.hasSuffix("File Job Receipts/v1")
                       || ProcessInfo.processInfo.environment["MPCUT_FILE_RECEIPT_DIRECTORY"] != nil)
     }
 
     func testSizesCountEachStoreOnce() async throws {
         let draft = try write("Drafts/\(UUID().uuidString)/Untitled.cut")
+        let legacy = try write("LegacyDrafts/\(UUID().uuidString)/Untitled.cut")
+        locations.legacyUntitledDrafts = root.appendingPathComponent("LegacyDrafts")
         let desktopJob = try write("Drafts/.transcript-jobs/job/record.json", bytes: 20_000)
         let cliJob = try write("TranscriptJobs/job/record.json", bytes: 30_000)
         let still = try write("Stills/0/\(String(repeating: "a", count: 64))-mov/picture.mov", bytes: 40_000)
@@ -77,7 +80,7 @@ final class StorageInventoryTests: XCTestCase {
         let receipts = try await size(.agentReceipts)
         let cameras = try await size(.suggestedCameras)
         let claims = try await size(.transcriptRecognition)
-        XCTAssertEqual(drafts, allocated(draft))
+        XCTAssertEqual(drafts, allocated(draft) + allocated(legacy))
         XCTAssertEqual(jobs, allocated(desktopJob) + allocated(cliJob))
         XCTAssertEqual(stills, allocated(still))
         XCTAssertEqual(receipts, allocated(receipt))

@@ -3,6 +3,45 @@ import Darwin
 import Foundation
 
 struct TranscriptRecognitionCache {
+    /// A deterministic source-aligned recognition interval. The base recognition
+    /// key already contains the source identity and provider settings.
+    struct ChunkIdentity: Codable, Hashable, Sendable {
+        let recognitionKey: String
+        let index: Int
+        let durationSamples: Int64
+        let overlapSamples: Int64
+
+        init(recognitionKey: String, index: Int, durationSamples: Int64 = 480_000,
+             overlapSamples: Int64 = 48_000) {
+            self.recognitionKey = recognitionKey
+            self.index = index
+            self.durationSamples = durationSamples
+            self.overlapSamples = overlapSamples
+        }
+
+        var directoryName: String {
+            let material = "chunk-v1|\(recognitionKey)|\(durationSamples)|\(overlapSamples)|\(index)"
+            return TranscriptStore.digest(Data(material.utf8))
+        }
+
+        var sourceRangeSamples: (start: Int64, end: Int64) {
+            let start = Int64(index) * max(Int64(1), durationSamples - overlapSamples * 2)
+            return (start, start + durationSamples)
+        }
+    }
+
+    static func chunkIdentity(recognitionKey: String, index: Int,
+                              durationSamples: Int64 = 480_000,
+                              overlapSamples: Int64 = 48_000) throws -> ChunkIdentity {
+        guard TranscriptStore.validDigest(recognitionKey), index >= 0,
+              durationSamples > 0, overlapSamples >= 0,
+              overlapSamples * 2 < durationSamples else {
+            throw transcriptError("Invalid transcript chunk identity.")
+        }
+        return ChunkIdentity(recognitionKey: recognitionKey, index: index,
+                             durationSamples: durationSamples, overlapSamples: overlapSamples)
+    }
+
     struct Artifacts: Codable {
         let result: Data
         let activity: Data?
@@ -254,6 +293,67 @@ struct TranscriptRecognitionCache {
         guard TranscriptStore.validDigest(key) else { throw transcriptError("Invalid recognition key.") }
         return try TranscriptRecognitionClaims.directory().appendingPathComponent("Results", isDirectory: true)
             .appendingPathComponent(key, isDirectory: true)
+    }
+
+    private func chunkDirectory(_ identity: ChunkIdentity) throws -> URL {
+        guard identity.recognitionKey == key else {
+            throw transcriptError("The transcript chunk does not match its recognition key.")
+        }
+        return try archiveDirectory().appendingPathComponent("Chunks", isDirectory: true)
+            .appendingPathComponent(identity.directoryName, isDirectory: true)
+    }
+
+    /// Reads the single claimed artifact for a source-aligned chunk.
+    func readChunk(_ identity: ChunkIdentity, cancelled: () -> Bool = { false }) -> Artifacts? {
+        guard identity.recognitionKey == key, !cancelled(),
+              let directory = try? chunkDirectory(identity) else { return nil }
+        return Self.readArchive(in: directory, cancelled: cancelled) {
+            $0.matches(key: key, evidence: evidence)
+        }
+    }
+
+    /// Publishes a chunk exactly once. A pre-existing valid artifact wins, which
+    /// keeps retries and concurrent jobs deterministic.
+    func saveChunk(_ artifacts: Artifacts, identity: ChunkIdentity,
+                   cancelled: () -> Bool = { false }) throws {
+        guard identity.recognitionKey == key,
+              artifacts.matches(key: key, evidence: evidence) else {
+            throw transcriptError("The recognition chunk does not match its stream evidence or settings.")
+        }
+        let directory = try chunkDirectory(identity)
+        let manager = FileManager.default
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true,
+                                    attributes: [.posixPermissions: 0o700])
+        if readChunk(identity, cancelled: cancelled) != nil { return }
+        let claim = directory.appendingPathComponent(".claimed")
+        let descriptor = open(claim.path, O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC | O_WRONLY, 0o600)
+        if descriptor < 0 {
+            if errno == EEXIST, readChunk(identity, cancelled: cancelled) != nil { return }
+            throw transcriptError("The recognition chunk is already being published.")
+        }
+        close(descriptor)
+        var publishedResult = false
+        defer {
+            if !publishedResult { try? manager.removeItem(at: claim) }
+        }
+        try checkSidecarCancellation(cancelled)
+        let temporary = directory.appendingPathComponent(".pending-\(UUID().uuidString)")
+        let data = try TranscriptRecognitionExchange.encode(result: artifacts.result, activity: artifacts.activity,
+                                                             cancelled: cancelled)
+                    ?? JSONEncoder().encode(Exchange(artifacts))
+        try data.write(to: temporary, options: .atomic)
+        try checkSidecarCancellation(cancelled)
+        let published = directory.appendingPathComponent(Self.digest(artifacts))
+        if manager.fileExists(atPath: published.path) {
+            try? manager.removeItem(at: temporary)
+            return
+        }
+        try manager.moveItem(at: temporary, to: published)
+        guard readChunk(identity, cancelled: cancelled) != nil else {
+            try? manager.removeItem(at: published)
+            throw transcriptError("The saved recognition chunk could not be verified.")
+        }
+        publishedResult = true
     }
 
     private static func digest(_ value: Artifacts) -> String {

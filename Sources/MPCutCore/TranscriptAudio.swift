@@ -44,6 +44,7 @@ extension CutEngine {
     /// supplied full index. Sample zero is the start of that clock.
     @discardableResult
     public func extractTranscriptAudio(_ media: MediaInfo, stream: Int, channel: Int? = nil,
+                                       sourceRange: Range<Double>? = nil,
                                        to destination: URL, cancelled: @escaping () -> Bool = { Task.isCancelled }) throws
         -> TranscriptAudioExtraction {
         guard media.hasFullEditIndex,
@@ -63,7 +64,15 @@ extension CutEngine {
             throw failure("Choose a distinct local destination for the extracted audio.")
         }
         try source.checkSource()
-        let duration = max(media.duration, audio.end)
+        let fullDuration = max(media.duration, audio.end)
+        let requested = sourceRange ?? 0..<fullDuration.seconds
+        guard requested.lowerBound >= 0, requested.lowerBound < requested.upperBound,
+              requested.upperBound <= fullDuration.seconds else {
+            throw failure("The requested transcript range is outside the indexed audio stream.")
+        }
+        let sourceOrigin = media.origin.seconds + requested.lowerBound
+        let duration = RationalTime(numerator: Int64(((requested.upperBound - requested.lowerBound) * 1_000_000).rounded()),
+                                    denominator: 1_000_000)
         let length = try duration.roundedToSamples(16_000)
         guard length > 0 else { throw failure("The indexed audio stream has no samples.") }
         let staged = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).wav")
@@ -73,21 +82,21 @@ extension CutEngine {
 
         func write(channel: Int?) throws -> (levels: [Float], cancelledDownmix: Int?) {
             try withExtendedLifetime(cancellation) {
-                guard let pcm = mp_transcript_pcm_open(staged.path, length, Int32(audio.stream.sampleRate),
-                                                       Int32(channel ?? -1)) else {
+                guard let pcm = mp_transcript_pcm_open_at(staged.path, length, Int32(audio.stream.sampleRate),
+                                                          Int32(channel ?? -1), sourceOrigin) else {
                     throw failure("Could not create the 16 kHz WAV. Check working storage and WAV size.")
                 }
                 defer { mp_transcript_pcm_close(pcm) }
                 mp_transcript_pcm_set_cancel(pcm, transcriptAudioCancelled, context)
                 if audio.presentationEdits.isEmpty {
                     var error = [CChar](repeating: 0, count: 512)
-                    let status = mp_transcript_decode(pcm, media.url.path, Int32(stream), media.origin.seconds,
+                    let status = mp_transcript_decode(pcm, media.url.path, Int32(stream), sourceOrigin,
                                                       duration.seconds, transcriptAudioCancelled,
                                                       context, &error, error.count)
                     if cancelled() { throw CancellationError() }
                     guard status >= 0 else { throw failure(String(cString: error)) }
                 } else {
-                    try visitPresentedAudio(audio, media: media, window: nil, duration: duration,
+                    try visitPresentedAudio(audio, media: media, window: requested, duration: duration,
                                             cancelled: { cancellation.isCancelled },
                                             samples: { samples, frames, channels, rate, start in
                         let result = mp_transcript_pcm_float(pcm, samples, frames, channels, rate, start)

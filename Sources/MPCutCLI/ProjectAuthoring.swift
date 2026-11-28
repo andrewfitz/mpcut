@@ -247,6 +247,36 @@ private func appendClip(_ edit: EditFields, inspect: (URL) throws -> MediaInfo) 
 private func editSequence(_ project: CutProject, action: String, edit: EditFields,
                           inspect: (URL) throws -> MediaInfo, location: URL) throws -> CutProject {
     switch action {
+    case "marker_add":
+        try edit.check("action", "marker_id", "at", "name", "note")
+        let time = try edit.time("at")
+        let duration = try project.timelineOccurrences().last?.output.to ?? .zero
+        guard time >= .zero, time <= duration else { throw CLIError("invalid_range", "Marker time is outside the sequence.") }
+        let name = try edit.string("name").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CLIError("invalid_arguments", "Supply a nonempty marker name.") }
+        var next = project
+        var annotations = next.analysisAnnotations
+        let id = (edit.values["marker_id"] as? String) ?? UUID().uuidString
+        guard !annotations.timelineMarkers.contains(where: { $0.id == id }) else {
+            throw CLIError("invalid_target", "A marker with that ID already exists.")
+        }
+        annotations.timelineMarkers.append(.init(id: id, time: time, name: name, note: edit.values["note"] as? String))
+        annotations.timelineMarkers.sort { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
+        next.analysisAnnotations = annotations
+        try next.validate()
+        return next
+    case "marker_remove":
+        try edit.check("action", "marker_id")
+        var next = project
+        var annotations = next.analysisAnnotations
+        let id = try edit.string("marker_id")
+        guard annotations.timelineMarkers.contains(where: { $0.id == id }) else {
+            throw CLIError("invalid_target", "Unknown timeline marker.")
+        }
+        annotations.timelineMarkers.removeAll { $0.id == id }
+        next.analysisAnnotations = annotations
+        try next.validate()
+        return next
     case "source_select_save":
         try edit.check("action", "id", "name", "file", "from", "to")
         let file = try fileURL(edit.string("file"), label: "Source select")
@@ -308,6 +338,27 @@ private func editMulticam(_ project: inout MulticamProject, action: String, edit
     }
 
     switch action {
+    case "marker_add":
+        try edit.check("action", "marker_id", "at", "name", "note")
+        let time = try edit.time("at")
+        guard time >= project.range.from, time <= project.range.to else { throw CLIError("invalid_range", "Marker time is outside the group.") }
+        let name = try edit.string("name").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CLIError("invalid_arguments", "Supply a nonempty marker name.") }
+        let id = (edit.values["marker_id"] as? String) ?? UUID().uuidString
+        guard !project.analysisAnnotations.timelineMarkers.contains(where: { $0.id == id }) else {
+            throw CLIError("invalid_target", "A marker with that ID already exists.")
+        }
+        project.analysisAnnotations.timelineMarkers.append(.init(id: id, time: time, name: name, note: edit.values["note"] as? String))
+        project.analysisAnnotations.timelineMarkers.sort { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
+        try project.validate()
+    case "marker_remove":
+        try edit.check("action", "marker_id")
+        let id = try edit.string("marker_id")
+        guard project.analysisAnnotations.timelineMarkers.contains(where: { $0.id == id }) else {
+            throw CLIError("invalid_target", "Unknown timeline marker.")
+        }
+        project.analysisAnnotations.timelineMarkers.removeAll { $0.id == id }
+        try project.validate()
     case "camera_offset_set", "camera_rename", "camera_microphone_set":
         let id = try edit.string("source_id")
         guard let source = project.sources.first(where: { $0.id == id }) else {

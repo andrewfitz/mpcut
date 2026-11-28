@@ -65,9 +65,20 @@ final class ProjectDraft {
         if ProcessInfo.processInfo.processName == "xctest" {
             return manager.temporaryDirectory.appendingPathComponent("MPCutTests-\(getpid())/Drafts", isDirectory: true)
         }
+        return manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("MPCut/Drafts", isDirectory: true)
+    }()
+
+    static let legacyAutosaveDirectory: URL = {
+        let manager = FileManager.default
+        if ProcessInfo.processInfo.processName == "xctest" {
+            return autosaveDirectory.deletingLastPathComponent().appendingPathComponent("LegacyDrafts", isDirectory: true)
+        }
         return manager.urls(for: .autosavedInformationDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("com.mpcut.desktop", isDirectory: true)
     }()
+
+    static var recoveryDirectories: [URL] { [autosaveDirectory, legacyAutosaveDirectory] }
 
     init(directory: URL = ProjectDraft.autosaveDirectory) {
         self.directory = directory
@@ -141,7 +152,11 @@ final class ProjectDraft {
     }
 
     /// Save As destinations anywhere inside recovery storage would remain hidden from the user.
-    static func isManaged(_ file: URL, in directory: URL = autosaveDirectory) -> Bool {
+    static func isManaged(_ file: URL) -> Bool {
+        recoveryDirectories.contains { isManaged(file, in: $0) }
+    }
+
+    static func isManaged(_ file: URL, in directory: URL) -> Bool {
         var root = stat()
         guard stat(directory.path, &root) == 0 else { return false }
         var ancestor = file.resolvingSymlinksInPath().deletingLastPathComponent()
@@ -155,7 +170,14 @@ final class ProjectDraft {
 
     func managesDestination(_ file: URL) -> Bool { Self.isManaged(file, in: directory) }
 
-    static func reserveIfRecoverable(_ file: URL, in directory: URL = autosaveDirectory) throws -> Reservation? {
+    static func reserveIfRecoverable(_ file: URL) throws -> Reservation? {
+        for directory in recoveryDirectories {
+            if let lease = try reserveIfRecoverable(file, in: directory) { return lease }
+        }
+        return nil
+    }
+
+    static func reserveIfRecoverable(_ file: URL, in directory: URL) throws -> Reservation? {
         guard contains(file, in: directory) else { return nil }
         let file = file.resolvingSymlinksInPath().standardizedFileURL
         let lease = try Reservation(file)
@@ -170,7 +192,9 @@ final class ProjectDraft {
             try reservation.checkLocation()
             return reservation
         }
-        return try Self.reserveIfRecoverable(file, in: directory)
+        return try directory == Self.autosaveDirectory
+            ? Self.reserveIfRecoverable(file)
+            : Self.reserveIfRecoverable(file, in: directory)
     }
 
     @discardableResult
@@ -208,7 +232,33 @@ final class ProjectDraft {
         if lease.ownsFolder { rmdir(folder.path) }
     }
 
-    static func recoverable(in directory: URL = autosaveDirectory) throws -> [URL] {
+    static func recoverable() throws -> [URL] {
+        try recoveryListing().drafts
+    }
+
+    static func recoveryListing(in directory: URL = autosaveDirectory,
+                                legacyDirectory: URL = legacyAutosaveDirectory) throws
+        -> (drafts: [URL], legacyUnavailable: Bool) {
+        let current = try recoveryEntries(in: directory)
+        // macOS can deny access to the legacy Autosave Information directory,
+        // particularly when a development build is launched from a terminal.
+        do {
+            let legacy = try recoveryEntries(in: legacyDirectory)
+            return (latestFirst(current + legacy), false)
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            return (latestFirst(current), true)
+        }
+    }
+
+    static func recoverable(in directory: URL) throws -> [URL] {
+        latestFirst(try recoveryEntries(in: directory))
+    }
+
+    private static func latestFirst(_ entries: [(URL, Date)]) -> [URL] {
+        entries.sorted { $0.1 > $1.1 }.map(\.0)
+    }
+
+    private static func recoveryEntries(in directory: URL) throws -> [(URL, Date)] {
         let manager = FileManager.default
         let folders: [URL]
         do {
@@ -225,7 +275,7 @@ final class ProjectDraft {
             guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]),
                   info.isRegularFile == true, info.isSymbolicLink != true else { return nil }
             return (file, info.contentModificationDate ?? .distantPast)
-        }.sorted { $0.1 > $1.1 }.map(\.0)
+        }
     }
 }
 

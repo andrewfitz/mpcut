@@ -35,7 +35,7 @@ extension MulticamEditorModel {
     func mcpCommand(tool: String, arguments: [String: Any],
                     validateCommit: @escaping @MainActor () throws -> Void) async throws -> [String: Any]? {
         let args = MulticamArguments(values: arguments)
-        guard ["timeline_item_split", "multicam_camera_take", "timeline_playhead_seek", "playback_transport_play", "playback_transport_pause", "history_read", "history_undo", "history_redo",
+        guard ["timeline_marker_read", "timeline_marker_add", "timeline_marker_remove", "timeline_item_split", "multicam_camera_take", "timeline_playhead_seek", "playback_transport_play", "playback_transport_pause", "history_read", "history_undo", "history_redo",
                "history_state_restore", "multicam_switch_edit", "multicam_source_edit", "multicam_assembly_edit",
                "multicam_program_audio_set", "multicam_group_end_set", "multicam_voice_angle_edit", "multicam_selection_set", "multicam_preview_control", "multicam_state_read", "multicam_sync_suggest"].contains(tool)
         else { return nil }
@@ -67,10 +67,26 @@ extension MulticamEditorModel {
         let revisionBeforeCommand = mcpRevision
         var result: [String: Any] = [:]
         switch tool {
+        case "timeline_marker_read":
+            result = timelineMarkerRead(original)
+        case "timeline_marker_add":
+            let marker = try timelineMarkerAdd(args, project: original)
+            result = ["space": "group", "marker": markerJSON(marker), "marker_id": marker.id, "id": marker.id, "action": "Add Timeline Marker"]
+        case "timeline_marker_remove":
+            let marker = try timelineMarkerRemove(args, project: original)
+            result = ["space": "group", "marker": markerJSON(marker), "marker_id": marker.id, "id": marker.id, "action": "Remove Timeline Marker"]
         case "timeline_item_split":
-            let index = try occurrence(args)
             let requested = try args.time()
             let space = try args.string("space")
+            let index: Int
+            if args.values["occurrence"] != nil {
+                index = try occurrence(args)
+            } else {
+                guard space == "assembly", let found = assemblyRangeEnds.indices.first(where: {
+                    assemblyStart(at: $0) < requested && requested < assemblyRangeEnds[$0]
+                }) else { throw args.invalid("Choose a time inside an assembly item or supply the occurrence for group time.") }
+                index = found
+            }
             guard let range = assemblyRange(at: index) else { throw args.invalid("An inserted still has no group time.") }
             let start = assemblyStart(at: index)
             let group: RationalTime
@@ -263,11 +279,58 @@ extension MulticamEditorModel {
         }
         result["changed"] = changed
         result["revision"] = mcpRevision
+        if tool == "timeline_marker_add" || tool == "timeline_marker_remove" {
+            result["operation_count"] = changed ? 1 : 0
+        }
         if !["history_undo", "history_redo", "history_state_restore", "timeline_playhead_seek", "playback_transport_play", "playback_transport_pause", "multicam_preview_control", "multicam_selection_set"].contains(tool) {
             result["history_retained"] = changed && preferences.historyLimit > 0
             if changed, result["action"] == nil { result["action"] = lastEditAction }
         }
         return result
+    }
+
+    private func markerJSON(_ marker: ProjectAnalysisAnnotations.TimelineMarker) -> [String: Any] {
+        var value: [String: Any] = ["id": marker.id, "time": marker.time.description, "name": marker.name]
+        if let note = marker.note { value["note"] = note }
+        return value
+    }
+
+    private func timelineMarkerRead(_ project: MulticamProject) -> [String: Any] {
+        ["space": "group", "markers": project.analysisAnnotations.timelineMarkers.map(markerJSON),
+         "revision": mcpRevision]
+    }
+
+    private func timelineMarkerAdd(_ args: MulticamArguments, project: MulticamProject) throws -> ProjectAnalysisAnnotations.TimelineMarker {
+        let time = try args.time()
+        guard time >= project.range.from, time <= project.range.to else { throw args.invalid("Marker time is outside the group.") }
+        let name = try args.string("name").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw args.invalid("Supply a nonempty marker name.") }
+        let id = (args.values["marker_id"] as? String) ?? UUID().uuidString
+        guard !project.analysisAnnotations.timelineMarkers.contains(where: { $0.id == id }) else {
+            throw args.invalid("A marker with that ID already exists.")
+        }
+        let marker = ProjectAnalysisAnnotations.TimelineMarker(id: id, time: time, name: name,
+                                                               note: args.values["note"] as? String)
+        guard edit("Add Timeline Marker", { value in
+            var annotations = value.analysisAnnotations
+            annotations.timelineMarkers.append(marker)
+            annotations.timelineMarkers.sort { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
+            value.analysisAnnotations = annotations
+        }) else { throw nativeEditError }
+        return marker
+    }
+
+    private func timelineMarkerRemove(_ args: MulticamArguments, project: MulticamProject) throws -> ProjectAnalysisAnnotations.TimelineMarker {
+        let id = try args.string("marker_id")
+        guard let marker = project.analysisAnnotations.timelineMarkers.first(where: { $0.id == id }) else {
+            throw args.invalid("Unknown timeline marker.")
+        }
+        guard edit("Remove Timeline Marker", { value in
+            var annotations = value.analysisAnnotations
+            annotations.timelineMarkers.removeAll { $0.id == id }
+            value.analysisAnnotations = annotations
+        }) else { throw nativeEditError }
+        return marker
     }
 
     var historyToken: String { "\(mcpGeneration.uuidString)/\(mcpRevision)/\(historyRevision)/\(historyCursor)" }

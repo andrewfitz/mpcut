@@ -211,8 +211,8 @@ Export rules still decide what a timeline can use. Show the effective choice whe
 | --- | --- | --- | --- |
 | Generated stills | `~/Library/Caches/MPCut/GeneratedStills-v1` | 1 GiB, 128 entries | Yes. Skips entries in use. |
 | Transcript recognition results | `~/Library/Application Support/MPCut/Transcript Claims` | Results are kept. Idle claim locks go after 30 days. | Yes. Shared with the CLI and Transcriberrr: skips locked claims and says so. |
-| Transcript job scratch | `.transcript-jobs` in the drafts folder for the desktop, `~/Library/Application Support/MPCut/TranscriptJobs` for the CLI. The desktop prunes both. | 30 days | No. Guarded by locks and pruned already. |
-| Untitled drafts | `~/Library/Autosave Information/com.mpcut.desktop` | None | Through File → Recover Untitled Project… only. |
+| Transcript job scratch | `.transcript-jobs` in the legacy Autosave Information directory for the desktop, `~/Library/Application Support/MPCut/TranscriptJobs` for the CLI. The desktop prunes both. | 30 days | No. Guarded by locks and pruned already. |
+| Untitled drafts | `~/Library/Application Support/MPCut/Drafts`. Older drafts also appear from `~/Library/Autosave Information/com.mpcut.desktop` when accessible. | None | Through File → Recover Untitled Project… only. |
 | Suggested transcript cameras | UserDefaults `transcript_suggested_angles`, keyed by transcript attachment, never pruned | None | Yes. |
 | Agent job receipts | `~/Library/Application Support/MPCut/File Job Receipts/v1` | 7 days, 8,192 receipts, 256 MiB | No. Clearing breaks job recovery for a connected agent. |
 

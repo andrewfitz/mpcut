@@ -4,6 +4,7 @@ import Foundation
 enum CommandPath {
     static let transcript: [String: TranscriptCLI.Operation] = [
         "transcript provider capabilities": .capabilities, "transcript tracks list": .tracks,
+        "transcript ensure": .ensure, "transcript ensure-transcribed": .ensure,
         "transcript job run": .runJob, "transcript job prepare": .prepareSession, "transcript job status": .status, "transcript job cancel": .cancel,
         "transcript job retry": .retry, "transcript job list": .listJobs, "transcript job reconcile": .reconcile, "transcript attachment import": .import, "transcript attachment inspect": .inspect,
         "transcript attachment bind": .bind, "transcript attachment detach": .detach, "transcript words read": .read,

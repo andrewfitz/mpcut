@@ -51,7 +51,7 @@
   },
   {
     "name": "scenes_editor_boundaries_list",
-    "description": "Read exact source-relative scene boundaries and recurring views for a source or a sequence clip.",
+    "description": "Read exact source-relative scene boundaries and recurring views for a source or a sequence clip. Supply exactly one of source_id and clip_id.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -83,19 +83,7 @@
       "required": [
         "project_handle"
       ],
-      "additionalProperties": false,
-      "oneOf": [
-        {
-          "required": [
-            "source_id"
-          ]
-        },
-        {
-          "required": [
-            "clip_id"
-          ]
-        }
-      ]
+      "additionalProperties": false
     }
   },
   {
@@ -148,7 +136,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "scope": {
           "type": "string",
@@ -195,7 +186,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -220,7 +214,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -245,7 +242,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -270,7 +270,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "track_ordinal": {
           "type": "integer",
@@ -300,7 +303,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source_id": {
           "type": "string"
@@ -337,7 +343,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -362,7 +371,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source_id": {
           "type": "string"
@@ -407,7 +419,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "pause": {
           "type": "string"
@@ -479,7 +494,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -517,7 +535,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "before_clip_id": {
           "type": "string",
@@ -555,7 +576,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "enabled": {
           "type": "boolean"
@@ -584,7 +608,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -609,7 +636,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -634,7 +664,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -735,7 +768,10 @@
           "minimum": 0
         },
         "operation_id": {
-          "type": "string"
+          "type": "string",
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "deep": {
           "type": "boolean",
@@ -746,6 +782,31 @@
         "project_handle",
         "expected_revision",
         "operation_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "timeline_editor_join_check",
+    "description": "Check the outgoing and incoming transcript word boundaries at an existing cut. Supply the sequence or assembly output time. Returns unavailable when transcript coverage is missing.",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "description": "Exact output-clock position of the join in rational seconds."
+        }
+      },
+      "required": [
+        "project_handle",
+        "time"
       ],
       "additionalProperties": false
     }

@@ -620,9 +620,12 @@ struct TranscriptDocumentReader {
         "original_source_start", "original_speaker_id", "original_text", "partial", "routed_source_id",
         "routed_stream_index", "source_id", "stale_matches", "track_id", "word_id"
     ]
+    private static let coverageIntervalFields: [StaticString] = [
+        "engine", "language", "model", "model_revision", "range", "result_key", "speakers_reconciled"
+    ]
     private static let trackFields: [StaticString] = [
-        "activity", "approximate_clock", "audio_stream_index", "channel", "coverage", "error", "id", "name",
-        "origin", "role", "session_start", "source_id", "speakers", "stream_evidence", "warning", "words"
+        "activity", "approximate_clock", "audio_stream_index", "channel", "coverage", "coverage_intervals", "error",
+        "id", "name", "origin", "role", "session_start", "source_id", "speakers", "stream_evidence", "warning", "words"
     ]
     private static let provenanceFields: [StaticString] = ["device", "duration", "language", "metadata", "model", "source"]
     private static let documentFields: [StaticString] = [
@@ -770,6 +773,40 @@ struct TranscriptDocumentReader {
                      partial: try required(partial), staleMatches: try required(staleMatches))
     }
 
+    private mutating func coverageRange() throws -> MulticamRange {
+        var from: RationalTime?
+        var to: RationalTime?
+        try object(["from", "to"]) { reader, field in
+            if field == 0 { from = try RationalTime(parsing: reader.string()) }
+            else { to = try RationalTime(parsing: reader.string()) }
+        }
+        return .init(from: try required(from), to: try required(to))
+    }
+
+    private mutating func coverageInterval() throws -> TranscriptCoverageInterval {
+        var range: MulticamRange?
+        var resultKey: String?
+        var engine: String?
+        var model: String?
+        var modelRevision: String?
+        var language: String?
+        var speakersReconciled: Bool?
+        try object(Self.coverageIntervalFields) { reader, field in
+            switch field {
+            case 0: engine = try reader.optional { try $0.string() }
+            case 1: language = try reader.optional { try $0.string() }
+            case 2: model = try reader.optional { try $0.string() }
+            case 3: modelRevision = try reader.optional { try $0.string() }
+            case 4: range = try reader.coverageRange()
+            case 5: resultKey = try reader.string()
+            default: speakersReconciled = try reader.optional { try $0.bool() }
+            }
+        }
+        return .init(range: try required(range), resultKey: try required(resultKey), engine: engine,
+                     model: model, modelRevision: modelRevision, language: language,
+                     speakersReconciled: try required(speakersReconciled))
+    }
+
     private mutating func word() throws -> TranscriptWord {
         var id: String?
         var text: String?
@@ -820,6 +857,7 @@ struct TranscriptDocumentReader {
         var error: String?
         var warning: String?
         var approximateClock: Bool?
+        var coverageIntervals: [TranscriptCoverageInterval]?
         try object(Self.trackFields) { reader, field in
             switch field {
             case 0: activity = try reader.array { try $0.activityFrame() }
@@ -827,16 +865,17 @@ struct TranscriptDocumentReader {
             case 2: streamIndex = try reader.optional { try $0.int() }
             case 3: channel = try reader.optional { try $0.int() }
             case 4: coverage = try reader.named(TranscriptCoverage.self)
-            case 5: error = try reader.optional { try $0.string() }
-            case 6: id = try reader.string()
-            case 7: name = try reader.string()
-            case 8: origin = try reader.time()
-            case 9: role = try reader.named(TranscriptRole.self)
-            case 10: sessionStart = try reader.time()
-            case 11: sourceID = try reader.optional { try $0.string() }
-            case 12: speakers = try reader.optional { try $0.array { try $0.speaker() } }
-            case 13: streamEvidence = try reader.optional { try $0.jsonValue() }
-            case 14: warning = try reader.optional { try $0.string() }
+            case 5: coverageIntervals = try reader.optional { try $0.array { try $0.coverageInterval() } }
+            case 6: error = try reader.optional { try $0.string() }
+            case 7: id = try reader.string()
+            case 8: name = try reader.string()
+            case 9: origin = try reader.time()
+            case 10: role = try reader.named(TranscriptRole.self)
+            case 11: sessionStart = try reader.time()
+            case 12: sourceID = try reader.optional { try $0.string() }
+            case 13: speakers = try reader.optional { try $0.array { try $0.speaker() } }
+            case 14: streamEvidence = try reader.optional { try $0.jsonValue() }
+            case 15: warning = try reader.optional { try $0.string() }
             default: words = try reader.optional { try $0.array { try $0.word() } }
             }
         }
@@ -844,7 +883,7 @@ struct TranscriptDocumentReader {
                      channel: channel, origin: try required(origin), sessionStart: try required(sessionStart),
                      coverage: try required(coverage), role: try required(role), activity: try required(activity),
                      words: words, speakers: speakers, streamEvidence: streamEvidence, error: error, warning: warning,
-                     approximateClock: approximateClock)
+                     approximateClock: approximateClock, coverageIntervals: coverageIntervals ?? [])
     }
 
     private mutating func provenance() throws -> TranscriptProvenance {

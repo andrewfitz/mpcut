@@ -6,7 +6,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "file": {"type": "string", "pattern": "^/", "description": "Absolute input recording path."},
         "backend": {"type": "string", "enum": ["auto", "cpu-only", "gpu-required"]},
         "sampling": {"type": "string", "enum": ["adaptive", "every-frame", "sparse"]},
@@ -28,7 +28,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "Absolute path to the scan JSON."},
         "rule": {"type": "object", "description": "Optional ParticipantMarkerRule. Defaults to any participant change."}
       },
@@ -43,7 +43,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."}
       },
       "required": ["operation_id", "project_path"],
@@ -57,9 +57,9 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID or a sequence source path from the project."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID, sequence clip ID, or sequence source path from the project."},
         "analysis_file": {"type": "string", "pattern": "^/", "description": "Absolute path to the scan JSON."},
         "out_project": {"type": "string", "pattern": "^/", "description": "Absolute path for a new .cut project."},
         "in_place": {"type": "boolean", "const": true, "description": "Replace the project using its current disk revision."}
@@ -76,7 +76,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
         "participants": {"type": "object", "description": "The complete ParticipantProject object returned by participants_file_project_inspect."},
         "participants_file": {"type": "string", "pattern": "^/", "description": "Absolute path to a saved participant object. Use this for edits larger than a tool request."},
@@ -96,7 +96,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
         "plan": {"type": "object", "description": "Optional ParticipantRenderPlan. Omit this to use the saved participant plan."},
         "output": {"type": "string", "pattern": "^/", "description": "Optional absolute output path to check without writing a movie."}
@@ -112,7 +112,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
         "plan": {"type": "object", "description": "Optional ParticipantRenderPlan. Omit this to use the saved participant plan."},
         "output": {"type": "string", "pattern": "^/", "description": "Absolute path for a new movie."}
@@ -128,9 +128,9 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID or a sequence source path from the project."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID, sequence clip ID, or sequence source path from the project."},
         "participant_ids": {"type": "array", "items": {"type": "string", "minLength": 1, "description": "Accepted participant ID."}, "uniqueItems": true},
         "range": {"type": "object", "properties": {"from": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}, "to": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}}, "required": ["from", "to"], "additionalProperties": false, "description": "Half-open interval in source-relative seconds."},
         "include_original": {"type": "boolean", "description": "Include an original gallery angle."},
@@ -148,7 +148,7 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
         "angle": {"type": "object", "description": "A virtual angle from participants_file_angles_list."},
         "output_time": {"type": "string", "minLength": 1, "description": "Exact timestamp on the edited output clock."},
@@ -167,9 +167,9 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID or a sequence source path from the project."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID, sequence clip ID, or sequence source path from the project."},
         "participant_ids": {"type": "array", "items": {"type": "string", "minLength": 1, "description": "Accepted participant ID."}, "uniqueItems": true},
         "range": {"type": "object", "properties": {"from": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}, "to": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}}, "required": ["from", "to"], "additionalProperties": false, "description": "Half-open interval in source-relative seconds."},
         "canvas": {"type": "object", "description": "ParticipantCanvas with dimensions, frame rate and RGB background."},
@@ -189,9 +189,9 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "operation_id": {"type": "string", "format": "uuid", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
+        "operation_id": {"type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", "description": "A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session."},
         "project_path": {"type": "string", "pattern": "^/", "description": "Absolute path to an existing .cut project."},
-        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID or a sequence source path from the project."},
+        "source_id": {"type": "string", "minLength": 1, "description": "Multicam recording ID, sequence clip ID, or sequence source path from the project."},
         "participant_ids": {"type": "array", "items": {"type": "string", "minLength": 1, "description": "Accepted participant ID."}, "uniqueItems": true},
         "range": {"type": "object", "properties": {"from": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}, "to": {"type": "string", "minLength": 1, "description": "Exact rational seconds in the source clock."}}, "required": ["from", "to"], "additionalProperties": false, "description": "Half-open interval in source-relative seconds."},
         "canvas": {"type": "object", "description": "ParticipantCanvas with dimensions, frame rate and RGB background."},

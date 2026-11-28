@@ -47,6 +47,70 @@ final class MCPTranscriptPlans {
     }
 }
 
+/// Each open project owns the handles that its word reads issue.
+@MainActor
+final class MCPTranscriptHandles {
+    private let namespace = UUID().uuidString.prefix(8)
+    private struct Address: Hashable {
+        let canonical: String
+        let wordID: String?
+    }
+    private var timelineRevision: Int?
+    private var transcriptRevision: UInt64?
+    private var nextID = 0
+    private var addresses: [String: Address] = [:]
+    private var handles: [Address: String] = [:]
+
+    func synchronize(timeline: Int, transcript: UInt64) {
+        guard timelineRevision != timeline || transcriptRevision != transcript else { return }
+        timelineRevision = timeline
+        transcriptRevision = transcript
+        addresses.removeAll()
+        handles.removeAll()
+    }
+
+    func handle(for canonical: String, wordID: String? = nil) -> String {
+        let address = Address(canonical: canonical, wordID: wordID)
+        if let existing = handles[address] { return existing }
+        let handle = "~" + namespace + "." + String(nextID, radix: 36)
+        nextID += 1
+        addresses[handle] = address
+        handles[address] = handle
+        return handle
+    }
+
+    func resolve(_ value: String) throws -> String {
+        if let address = addresses[value] { return address.canonical }
+        // Canonical transcript IDs (including IDs such as w83) pass through unchanged.
+        guard value.first == "~", value.range(of: #"^~[0-9A-F]{8}\.[0-9a-z]+$"#, options: .regularExpression) != nil else { return value }
+        let origin = value.hasPrefix("~" + namespace + ".") ? "an earlier revision" : "another project or session"
+        throw MCPCommandError("stale_transcript_handle", "This transcript handle is from \(origin). Search again or read the transcript at the current revision to obtain a fresh handle.")
+    }
+
+    private static let addressKeys: Set<String> = ["word_id", "first_word_id", "last_word_id", "occurrence_id", "first_occurrence_id", "last_occurrence_id"]
+
+    func resolve(_ fields: [String: Any]) throws -> [String: Any] {
+        func map(_ value: Any) throws -> Any {
+            if let list = value as? [Any] { return try list.map(map) }
+            if let object = value as? [String: Any] { return try resolve(object) }
+            return value
+        }
+        return try fields.reduce(into: [:]) { result, field in
+            if Self.addressKeys.contains(field.key), let id = field.value as? String {
+                if (field.key == "first_word_id" || field.key == "last_word_id"), let address = addresses[id], let word = address.wordID {
+                    result[field.key] = word
+                    let occurrenceKey = field.key == "first_word_id" ? "first_occurrence_id" : "last_occurrence_id"
+                    if fields[occurrenceKey] == nil { result[occurrenceKey] = address.canonical }
+                } else {
+                    result[field.key] = try resolve(id)
+                }
+            } else {
+                result[field.key] = try map(field.value)
+            }
+        }
+    }
+}
+
 private struct MCPTranscriptArguments {
     let fields: [String: Any]
 
@@ -84,13 +148,19 @@ private struct MCPTranscriptArguments {
         return id
     }
 
+    func time(_ key: String) throws -> RationalTime? {
+        guard let raw = fields[key] else { return nil }
+        if let value = raw as? String { return try RationalTime(parsing: value) }
+        return try decode(key, as: RationalTime.self)
+    }
+
     func decode<T: Decodable>(_ key: String, as type: T.Type = T.self) throws -> T {
         guard let value = fields[key] else { throw MCPCommandError("invalid_arguments", "Supply \(key).") }
         do {
             let normalized = try normalize(value, key: key)
             return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: normalized, options: .fragmentsAllowed))
         } catch {
-            throw MCPCommandError("invalid_arguments", "Invalid \(key). \(error)")
+            throw MCPCommandError("invalid_arguments", "Invalid \(key). \(error.localizedDescription)")
         }
     }
 
@@ -174,7 +244,7 @@ final class MCPTranscriptProjectIndexCache: @unchecked Sendable {
 private struct TranscriptMCPJobSummary: Encodable {
     let jobID: UUID
     let attemptID: UUID?
-    let state: TranscriptJobState
+    let state: String
     let updatedAt: Date?
     let attached: Bool
     let savedAttachment: Bool
@@ -191,10 +261,19 @@ private struct TranscriptMCPJobSummary: Encodable {
     init(_ record: TranscriptJobRecord, attached: Bool, preparing: Bool = false) {
         jobID = record.id
         attemptID = preparing ? nil : record.preparationID
-        state = preparing ? .preparing : record.state
+        state = preparing ? "running" : Self.canonicalState(record.state)
         updatedAt = preparing ? nil : record.updatedAt
         savedAttachment = !preparing && record.attached
         self.attached = !preparing && attached
+    }
+
+    private static func canonicalState(_ state: TranscriptJobState) -> String {
+        switch state {
+        case .preparing, .prepared, .running: return "running"
+        case .completed: return "succeeded"
+        case .cancelled: return "cancelled"
+        case .failed, .interrupted, .stale, .partial: return "failed"
+        }
     }
 }
 
@@ -312,6 +391,10 @@ private func transcriptMCPJob(_ record: TranscriptJobRecord, attached: Bool, arg
 extension ProjectSessions {
     func mcpTranscript(tool: String, arguments: [String: Any], session: ProjectSession,
                        checkAccess: @escaping @MainActor () throws -> Void) async throws -> [String: Any]? {
+        guard tool.hasPrefix("transcript_") else { return nil }
+        let controller = session.transcript
+        controller.mcpHandles.synchronize(timeline: controller.timelineRevision, transcript: controller.state.revision)
+        let arguments = try controller.mcpHandles.resolve(arguments)
         switch tool {
         case "transcript_editor_attachments_list":
             return try await mcpReadTranscript(.init(fields: arguments, action: "inspect"), controller: session.transcript, checkAccess: checkAccess)
@@ -336,7 +419,14 @@ extension ProjectSessions {
         case "transcript_editor_takes_compare":
             return try await mcpReadTranscript(.init(fields: arguments, action: "compare"), controller: session.transcript, checkAccess: checkAccess)
         case "transcript_editor_edits_suggest":
-            return try await mcpReadTranscript(.init(fields: arguments, action: "suggest"), controller: session.transcript, checkAccess: checkAccess)
+            var fields = arguments
+            if fields["filler_terms"] == nil {
+                fields["filler_terms"] = preferences.fillerTerms
+                    .split(separator: ",")
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            }
+            return try await mcpReadTranscript(.init(fields: fields, action: "suggest"), controller: session.transcript, checkAccess: checkAccess)
         case "transcript_editor_word_candidates_list":
             return try await mcpReadTranscript(.init(fields: arguments, action: "candidates"), controller: session.transcript, checkAccess: checkAccess)
         case "transcript_editor_authored_changes_list":
@@ -361,6 +451,11 @@ extension ProjectSessions {
             return try await mcpEditTranscript(.init(fields: arguments, action: "queue"), session: session, checkAccess: checkAccess)
         case "transcript_editor_plan_discard":
             return try await mcpEditTranscript(.init(fields: arguments, action: "discard"), session: session, checkAccess: checkAccess)
+        case "transcript_editor_speaker_rename":
+            let input = MCPTranscriptArguments(fields: arguments)
+            var fields = arguments
+            fields["change"] = ["rename_speaker": ["speaker_id": try input.string("speaker_id"), "name": try input.string("name")]]
+            return try await mcpEditTranscript(.init(fields: fields, action: "correct"), session: session, checkAccess: checkAccess)
         case "transcript_editor_words_correct":
             return try await mcpEditTranscript(.init(fields: arguments, action: "correct"), session: session, checkAccess: checkAccess)
         case "transcript_editor_excerpt_save":
@@ -378,6 +473,11 @@ extension ProjectSessions {
         case "transcript_tracks_list":
             return try await mcpTranscriptJob(.init(fields: arguments, action: "tracks"), controller: session.transcript, checkAccess: checkAccess)
         case "transcript_editor_job_start":
+            return try await mcpTranscriptJob(.init(fields: arguments, action: "start"), controller: session.transcript, checkAccess: checkAccess)
+        case "transcript_editor_transcribe_range":
+            guard arguments["from"] != nil, arguments["to"] != nil else {
+                throw MCPCommandError("invalid_arguments", "Supply both from and to for a transcript range.")
+            }
             return try await mcpTranscriptJob(.init(fields: arguments, action: "start"), controller: session.transcript, checkAccess: checkAccess)
         case "transcript_editor_jobs_list":
             return try await mcpTranscriptJob(.init(fields: arguments, action: "list"), controller: session.transcript, checkAccess: checkAccess)
@@ -545,6 +645,7 @@ extension ProjectSessions {
         let indexes = fetched
         let cache = controller.mcpProjectIndexCache
         let index = try await prepareTranscriptMCP { cache.index(for: indexes, space: space) }
+        try validateRead()
         let page: [String: Any]
         var projected = false
         switch a.action {
@@ -554,7 +655,7 @@ extension ProjectSessions {
             } else {
                 // Project before measuring, so a compact page holds as many words as were asked for.
                 page = try a.boundedPage { limit in
-                    try Self.transcriptRows(transcriptMCPObject(index.read(filter: a.filter, offset: a.offset, limit: limit)), arguments: a)
+                    try transcriptRows(transcriptMCPObject(index.read(filter: a.filter, offset: a.offset, limit: limit)), arguments: a, handles: controller.mcpHandles)
                 }
                 projected = true
             }
@@ -564,7 +665,7 @@ extension ProjectSessions {
             }
             let query = try a.string("query")
             page = try a.boundedPage { limit in
-                try Self.transcriptRows(transcriptMCPObject(index.search(query, filter: a.filter, offset: a.offset, limit: limit)), arguments: a)
+                try transcriptRows(transcriptMCPObject(index.search(query, filter: a.filter, offset: a.offset, limit: limit)), arguments: a, handles: controller.mcpHandles)
             }
             projected = true
         case "locate":
@@ -605,17 +706,42 @@ extension ProjectSessions {
             throw MCPCommandError("invalid_arguments", "Unknown transcript read action.")
         }
         try validateRead()
-        result.merge(projected ? page : try Self.transcriptRows(page, arguments: a), uniquingKeysWith: { old, _ in old })
+        result.merge(projected ? page : try transcriptRows(page, arguments: a, handles: controller.mcpHandles), uniquingKeysWith: { old, _ in old })
         return result
     }
 
     /// Full word records on request; otherwise compact rows, or dialogue lines for a page of words.
-    private static func transcriptRows(_ page: [String: Any], arguments a: MCPTranscriptArguments) throws -> [String: Any] {
+    private func transcriptRows(_ page: [String: Any], arguments a: MCPTranscriptArguments, handles: MCPTranscriptHandles) throws -> [String: Any] {
         let verbose = a.fields["verbose"] as? Bool ?? false, lines = a.fields["lines"] as? Bool ?? false
         guard !lines || (a.action == "read" && !verbose) else {
             throw MCPCommandError("invalid_arguments", "lines groups a compact words read. Omit verbose, and use it with transcript_editor_words_read.")
         }
-        return TranscriptRows.project(page, verbose: verbose, lines: lines)
+        var result = TranscriptRows.project(page, verbose: verbose, lines: lines)
+        let includeMap = a.fields["include_id_map"] as? Bool ?? false
+        let compactIDs = a.fields["compact_ids"] as? Bool ?? (includeMap || !verbose)
+        guard ["read", "search"].contains(a.action), compactIDs else { return result }
+        var aliases: [String: String] = [:]
+        let occurrenceWordKeys = ["id": "word_id", "occurrence_id": "word_id", "first_occurrence_id": "first_word_id", "last_occurrence_id": "last_word_id"]
+        let keys: Set<String> = ["id", "occurrence_id", "first_occurrence_id", "last_occurrence_id", "word_id", "first_word_id", "last_word_id"]
+        func value(_ item: Any) -> Any {
+            if let list = item as? [Any] { return list.map(value) }
+            if let object = item as? [String: Any] {
+                var mapped: [String: Any] = [:]
+                for (key, item) in object {
+                    guard let text = item as? String else { mapped[key] = value(item); continue }
+                    guard keys.contains(key), text.count > 20 else { mapped[key] = text; continue }
+                    let wordID = occurrenceWordKeys[key].flatMap { object[$0] as? String }
+                    let alias = handles.handle(for: text, wordID: wordID)
+                    if includeMap { aliases[alias] = text }
+                    mapped[key] = alias
+                }
+                return mapped
+            }
+            return item
+        }
+        result = value(result) as? [String: Any] ?? result
+        if !aliases.isEmpty { result["id_map"] = aliases }
+        return result
     }
 
     private func mcpTranscriptEditorial(_ a: MCPTranscriptArguments, index: TranscriptProjectIndex) async throws -> [String: Any] {
@@ -878,6 +1004,10 @@ extension ProjectSessions {
             }
             mcpTranscriptPlans.remove(id)
             result["action"] = plan.historyAction
+            result["boundaries"] = try transcriptMCPJSON(plan.boundaries)
+            result["affected_occurrences"] = plan.affectedOccurrences
+            result["previous_duration"] = try transcriptMCPJSON(plan.previousDuration)
+            result["duration"] = try transcriptMCPJSON(plan.duration)
             result["transcript_revision"] = controller.state.revision
         case "discard":
             let id = try a.id("plan_id")
@@ -918,6 +1048,10 @@ extension ProjectSessions {
             let record = try controller.correct(change, selections: selections, attachmentID: targetAttachment.id)
             result["result_id"] = targetAttachment.resultID
             switch change {
+            case .renameSpeaker(let id, let name):
+                result["action"] = "Rename Speaker"
+                result["speaker_id"] = id
+                result["name"] = name
             case .namedSelect: result["action"] = "Name Transcript Select"
             case .pauseProtection: result["action"] = "Protect Transcript Pause"
             default: result["action"] = "Correct Transcript"
@@ -966,6 +1100,25 @@ extension ProjectSessions {
             var options: TranscriptJobOptions = a.fields["options"] == nil ? .init() : try a.decode("options")
             let policy: TranscriptJobPolicy = a.fields["policy"] == nil ? .reuse : try a.decode("policy")
             let operation = try a.id("operation_id")
+            var sourceRanges = a.fields["source_ranges"] == nil
+                ? [String: MulticamRange]() : try a.decode("source_ranges")
+            if let from = try a.time("from"), let to = try a.time("to") {
+                guard sourceRanges.isEmpty else {
+                    throw MCPCommandError("invalid_arguments", "Use source_ranges or from/to, not both.")
+                }
+                for segment in try controller.sourceSegments(for: .init(from: from, to: to)) {
+                    let source = try CutProject.checkedMediaURL(segment.file, relativeTo: controller.assetContext())
+                        .standardizedFileURL.resolvingSymlinksInPath()
+                    if let previous = sourceRanges[source.path] {
+                        sourceRanges[source.path] = .init(from: min(previous.from, segment.sourceRange.from),
+                                                         to: max(previous.to, segment.sourceRange.to))
+                    } else {
+                        sourceRanges[source.path] = segment.sourceRange
+                    }
+                }
+            } else if a.fields["from"] != nil || a.fields["to"] != nil {
+                throw MCPCommandError("invalid_arguments", "Supply both from and to for a transcript range.")
+            }
             // A new job extracts every recording's audio. A helper that is missing or cannot
             // run sessions is reported here, before that work starts.
             if controller.activeJobID != operation, (try? controller.status(operation)) == nil {
@@ -982,8 +1135,9 @@ extension ProjectSessions {
                 options.engine = controller.requestedOptions(for: operation)?.engine
             }
             let id = try controller.start(options: options, operationID: operation, policy: policy,
-                                          download: a.fields["download"] as? Bool ?? false)
-            return ["job_id": id.uuidString, "state": (try? controller.status(id).state.rawValue) ?? "preparing"]
+                                          download: a.fields["download"] as? Bool ?? false,
+                                          sourceRanges: sourceRanges)
+            return ["job_id": id.uuidString, "state": "running"]
         case "retry":
             let id = try a.id("job_id")
             try controller.retry(id, download: a.fields["download"] as? Bool ?? false)
@@ -992,7 +1146,7 @@ extension ProjectSessions {
             guard let attachment else { throw MCPCommandError("missing_transcript", "Choose a generated transcript attachment.") }
             try checkAccess()
             let id = try controller.reconcile(attachmentID: attachment.id, download: a.fields["download"] as? Bool ?? false)
-            return ["job_id": id.uuidString, "state": "preparing", "attachment_id": attachment.id,
+            return ["job_id": id.uuidString, "state": "running", "attachment_id": attachment.id,
                     "transcript_revision": controller.state.revision]
         case "list":
             return try a.page(controller.jobs().map {
@@ -1005,11 +1159,11 @@ extension ProjectSessions {
             do {
                 record = try a.action == "cancel" ? controller.cancel(id) : controller.status(id)
             } catch let error as CutError where error.code == "unknown_transcript_job" && controller.activeJobID == id {
-                return ["job_id": id.uuidString, "state": a.action == "cancel" ? "cancelling" : "preparing",
+                return ["job_id": id.uuidString, "state": a.action == "cancel" ? "cancelling" : "running",
                         "items": [], "total": 0, "attached": false]
             }
             if a.action != "cancel", isStartingTranscriptAttempt(record, controller: controller) {
-                return ["job_id": id.uuidString, "state": "preparing", "items": [], "total": 0, "attached": false]
+                return ["job_id": id.uuidString, "state": "running", "items": [], "total": 0, "attached": false]
             }
             var result = try transcriptMCPJob(record, attached: controller.isAttached(record), arguments: a)
             if controller.job?.id == record.id {

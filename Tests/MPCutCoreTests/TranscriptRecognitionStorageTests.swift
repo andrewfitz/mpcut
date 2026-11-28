@@ -4,6 +4,26 @@ import XCTest
 @testable import MPCutCore
 
 final class TranscriptRecognitionStorageTests: XCTestCase {
+    func testChunkIdentityUsesStableOverlappedSourceRanges() throws {
+        let key = String(repeating: "a", count: 64)
+        let first = try TranscriptRecognitionCache.chunkIdentity(recognitionKey: key, index: 0,
+                                                                  durationSamples: 1_000, overlapSamples: 100)
+        let second = try TranscriptRecognitionCache.chunkIdentity(recognitionKey: key, index: 1,
+                                                                   durationSamples: 1_000, overlapSamples: 100)
+        let again = try TranscriptRecognitionCache.chunkIdentity(recognitionKey: key, index: 0,
+                                                                  durationSamples: 1_000, overlapSamples: 100)
+
+        XCTAssertEqual(first.sourceRangeSamples.start, 0)
+        XCTAssertEqual(first.sourceRangeSamples.end, 1_000)
+        XCTAssertEqual(second.sourceRangeSamples.start, 800)
+        XCTAssertEqual(second.sourceRangeSamples.end, 1_800)
+        XCTAssertNotEqual(first.directoryName, second.directoryName)
+        XCTAssertEqual(first.directoryName, again.directoryName)
+        XCTAssertThrowsError(try TranscriptRecognitionCache.chunkIdentity(recognitionKey: key, index: -1))
+        XCTAssertThrowsError(try TranscriptRecognitionCache.chunkIdentity(recognitionKey: key, index: 0,
+                                                                           durationSamples: 1_000, overlapSamples: 500))
+    }
+
     private func directory() throws -> URL {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("MPCut-recognition-storage-\(UUID())", isDirectory: true)

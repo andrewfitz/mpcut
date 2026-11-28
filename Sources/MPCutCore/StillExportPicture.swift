@@ -67,7 +67,9 @@ extension StillExportPlanner {
             if indexed[camera.file] == nil {
                 let original = try isMulticam ? engine.inspectMulticamSource(camera.file) : engine.inspect(camera.file, keyframes: true)
                 if tracks == .all, let extra = original.streams.first(where: {
-                    $0.kind != "audio" && $0.index != original.videoStream?.index
+                    let tag = $0.codecTag.lowercased()
+                    let isTimecode = $0.kind == "data" && ["tmcd", "timecode", "time_code"].contains(tag)
+                    return $0.kind != "audio" && $0.index != original.videoStream?.index && !isTimecode
                 }) {
                     throw CutError(code: "unsupported_still_ancillary_track",
                                    message: "Still-bearing export cannot preserve stream \(extra.index) (\(extra.codecTag)) from \(camera.file.lastPathComponent). Select video only or audio only to omit ancillary tracks.",

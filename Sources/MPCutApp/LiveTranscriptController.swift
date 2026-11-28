@@ -15,6 +15,7 @@ final class TranscriptWorkCounter: @unchecked Sendable {
 @MainActor
 final class LiveTranscriptController: ObservableObject {
     private unowned let session: ProjectSession
+    let mcpHandles = MCPTranscriptHandles()
     @Published var replacementSetup: TranscriptSetupRequest?
     private struct IndexedMedia: Equatable, Sendable {
         let identity: SourceIdentity
@@ -81,7 +82,8 @@ final class LiveTranscriptController: ObservableObject {
     private var windowEnded = false
     private var stopRequested = false
     private var explicitlyCancelled = false
-    private var startIntent: (options: TranscriptJobOptions, policy: TranscriptJobPolicy, download: Bool)?
+    private var startIntent: (options: TranscriptJobOptions, policy: TranscriptJobPolicy, download: Bool,
+                              sourceRanges: [String: MulticamRange])?
     @Published private(set) var job: TranscriptJobRecord?
     @Published private(set) var jobError: String?
     @Published private(set) var activeJobID: UUID?
@@ -109,6 +111,13 @@ final class LiveTranscriptController: ObservableObject {
 
     func assetContext() throws -> URL {
         try session.isMulticam ? session.multicam.transcriptAssetContext() : session.editor.transcriptAssetContext()
+    }
+
+    /// Resolves a current timeline selection into source occurrences while preserving each
+    /// clip's configured audio stream. Recognition orchestration uses this before selecting
+    /// covered or missing source intervals.
+    func sourceSegments(for range: MulticamRange) throws -> [TranscriptSourceSegment] {
+        try TranscriptRangeResolver.resolve(range, in: project)
     }
 
     func attachment(id: String? = nil) throws -> TranscriptAttachment {
@@ -711,6 +720,7 @@ extension LiveTranscriptController {
         else { records.append(record) }
         let action: String
         switch record.change {
+        case .renameSpeaker: action = "Rename Speaker"
         case .namedSelect: action = "Name Transcript Select"
         case .pauseProtection: action = "Protect Transcript Pause"
         default: action = "Correct Transcript"
@@ -731,7 +741,7 @@ extension LiveTranscriptController {
     }
 
     nonisolated static var jobsDirectory: URL {
-        ProjectDraft.autosaveDirectory.appendingPathComponent(".transcript-jobs", isDirectory: true)
+        ProjectDraft.legacyAutosaveDirectory.appendingPathComponent(".transcript-jobs", isDirectory: true)
     }
 
     private var jobStore: TranscriptJobStore {
@@ -900,9 +910,11 @@ extension LiveTranscriptController {
 
     @discardableResult
     func start(options: TranscriptJobOptions = .init(), operationID: UUID = UUID(),
-               policy: TranscriptJobPolicy = .reuse, download: Bool = false) throws -> UUID {
+               policy: TranscriptJobPolicy = .reuse, download: Bool = false,
+               sourceRanges: [String: MulticamRange] = [:]) throws -> UUID {
         if activeJobID == operationID {
-            if let startIntent, startIntent.options != options || startIntent.policy != policy || startIntent.download != download {
+            if let startIntent, startIntent.options != options || startIntent.policy != policy ||
+                startIntent.download != download || startIntent.sourceRanges != sourceRanges {
                 throw operationConflict()
             }
             return operationID
@@ -923,12 +935,13 @@ extension LiveTranscriptController {
         let project = project
         let store = jobStore
         try launch(id: operationID, context: context, download: download) { token, progress in
-            try store.prepare(project: project, documentID: context.path, relativeTo: context,
-                              documentIdentity: owner, documentDiskFingerprint: diskFingerprint, options: options,
-                              operationID: operationID, policy: policy, download: download,
-                              cancelled: { token.isCancelled }, progress: progress)
+            let ensured = try store.ensureTranscribed(
+                project: project, documentID: context.path, relativeTo: context,
+                request: .init(sourceRanges: sourceRanges, options: options), operationID: operationID,
+                policy: policy, cancelled: { token.isCancelled }, progress: progress)
+            return try store.status(ensured.jobID)
         }
-        startIntent = (options, policy, download)
+        startIntent = (options, policy, download, sourceRanges)
         return operationID
     }
 

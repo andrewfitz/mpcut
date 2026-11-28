@@ -69,7 +69,8 @@ public enum TranscriptEditPlanner {
             throw transcriptEditError("Open the attachment named by this selection.", code: "unknown_transcript_attachment")
         }
         func locate(_ wordID: String, occurrence: String?, matching first: TranscriptOccurrence? = nil) throws -> TranscriptOccurrence {
-            let candidates = index.locate(wordID: wordID, space: selection.space).filter {
+            let locations = index.locate(wordID: wordID, space: selection.space)
+            let candidates = locations.filter {
                 occurrence == nil || occurrence == $0.id
             }
             if occurrence == nil, candidates.count > 1, let first {
@@ -85,8 +86,12 @@ public enum TranscriptEditPlanner {
                                           code: "ambiguous_transcript_occurrence")
             }
             guard let word = candidates.first else {
-                throw transcriptEditError("Word ‘\(wordID)’ has no matching location in this transcript view.",
-                                          code: "unknown_transcript_occurrence")
+                var message = "Word ‘\(wordID)’ has no matching location in this transcript view."
+                let missingID = locations.isEmpty ? wordID : occurrence
+                if let missingID, missingID.range(of: #"^w[0-9]+$"#, options: .regularExpression) != nil {
+                    message += " If this was a short handle from an earlier timeline or search, search again and use the new handle."
+                }
+                throw transcriptEditError(message, code: "unknown_transcript_occurrence")
             }
             return word
         }

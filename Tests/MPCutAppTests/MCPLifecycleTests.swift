@@ -5,6 +5,30 @@ import XCTest
 
 @MainActor
 final class MCPLifecycleTests: XCTestCase {
+    func testDraftListingReturnsUnlockedDraftInAppStorage() async throws {
+        let sessions = ProjectSessions(preferences: EditorPreferences(), openWindow: { _ in })
+        func list() async throws -> [[String: Any]] {
+            let result = try await sessions.mcpLifecycle(tool: "project_drafts_list", arguments: [:],
+                                                         session: nil, checkAccess: {})
+            XCTAssertEqual(result?["available"] as? Bool, true)
+            return try XCTUnwrap(result?["drafts"] as? [[String: Any]])
+        }
+        _ = try await list()
+
+        let draft = ProjectDraft()
+        try draft.write { try CutProject.sequence([]).saveStaged(to: $0, undo: [], redo: [], mediaSnapshot: .empty) }
+        let file = try XCTUnwrap(draft.url)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let locked = try await list()
+        XCTAssertFalse(locked.contains { $0["draft_path"] as? String == file.path })
+        draft.relinquish()
+        let unlocked = try await list()
+        let entry = try XCTUnwrap(unlocked.first { item in
+            (item["draft_path"] as? String).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() } == file
+        })
+        XCTAssertNotNil(entry["modified"] as? String)
+    }
+
     func testLifecycleOpensOnceAndSaveAsPreservesLiveHandle() async throws {
         let manager = FileManager.default
         let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -136,6 +160,60 @@ final class MCPLifecycleTests: XCTestCase {
         XCTAssertEqual(session.multicam.project?.angles.first?.name, "Wide")
         XCTAssertEqual(session.multicam.project?.audio, MulticamAudioPolicy.none)
         XCTAssertTrue(session.multicam.setup.isEmpty)
+    }
+
+    func testMulticamSetupConfirmSurvivesAnIndexedDurationUpdate() async throws {
+        _ = NSApplication.shared
+        let media = try XCTUnwrap(Bundle.module.url(forResource: "SmartTrim-GOP", withExtension: "mp4",
+                                                   subdirectory: "Fixtures"))
+        let suite = "mpcut-setup-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let preferences = EditorPreferences(defaults: defaults)
+        preferences.useAnalysisSidecars = false
+        preferences.localMCPEnabled = true
+        let sessions = ProjectSessions(preferences: preferences, openWindow: { _ in })
+        let directory = "/tmp/mpcut-test-" + UUID().uuidString
+        let bridge = MCPLocalControl(sessions: sessions, socket: MCPSocket(directory: directory))
+        bridge.observeSetting()
+        defer {
+            bridge.stop()
+            for session in Array(sessions.sessions.values) { sessions.windowClosed(session) }
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(atPath: directory)
+        }
+
+        let created = try await bridge.perform(tool: "project_create", arguments: [
+            "kind": "multicam", "paths": [media.path], "operation_id": UUID().uuidString
+        ])
+        let handle = try XCTUnwrap(created["project_handle"] as? String)
+        let session = try XCTUnwrap(sessions.sessions.values.first { $0.mcpHandle == handle })
+        let read = ["project_handle": handle]
+        let before = try await bridge.perform(tool: "multicam_setup_read", arguments: read)
+        let beforeRevision = try XCTUnwrap(before["revision"] as? Int)
+        let draft = try XCTUnwrap(session.multicam.setup.first)
+        session.multicam.updatePendingSetup([draft], opening: draft.id, audio: .follow)
+        let after = try await bridge.perform(tool: "multicam_setup_read", arguments: read)
+        let afterRevision = try XCTUnwrap(after["revision"] as? Int)
+        XCTAssertGreaterThan(afterRevision, beforeRevision)
+
+        func confirm(_ revision: Int) async throws -> [String: Any] {
+            try await bridge.perform(tool: "multicam_setup_confirm", arguments: [
+                "project_handle": handle, "expected_revision": revision, "operation_id": UUID().uuidString
+            ])
+        }
+        do {
+            _ = try await confirm(beforeRevision)
+            XCTFail("A genuine setup change must invalidate confirmation from an older read")
+        } catch let failure as MCPFailure { XCTAssertEqual(failure.code, "stale_revision") }
+
+        let duration = try XCTUnwrap(session.multicam.pendingSetupProject?.range.to)
+        let indexedDuration = try duration.adding(.init(numerator: 1, denominator: 25))
+        session.multicam.updatePendingSetupDuration(indexedDuration, for: draft.media.url)
+        XCTAssertEqual(session.multicam.pendingSetupProject?.range.to, indexedDuration)
+        XCTAssertEqual(session.mcpRevision, afterRevision)
+        let confirmed = try await confirm(afterRevision)
+        XCTAssertEqual(confirmed["setup_pending"] as? Bool, false)
+        XCTAssertEqual(session.multicam.project?.audio, .follow)
     }
 
     func testNativeConversionCancellationCannotReachAnotherWindowOrSuccessor() throws {

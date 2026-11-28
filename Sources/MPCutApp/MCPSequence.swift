@@ -25,6 +25,39 @@ extension EditorModel {
                 "limit": mcpHistoryLimit, "revision": mcpRevision]
     }
 
+    /// Return the current authored output boundaries with the stable IDs that
+    /// edit callers can pass back. This keeps a mutating edit reply useful
+    /// without requiring a second timeline read.
+    private func mcpTimelineBoundaries() -> [[String: Any]] {
+        guard let occurrences = try? stillProject.timelineOccurrences() else { return [] }
+        let liveClips = timelineClips
+        return occurrences.map { occurrence in
+            var row: [String: Any] = [
+                "index": occurrence.index,
+                "from": occurrence.output.from.description,
+                "to": occurrence.output.to.description
+            ]
+            // The editor has two ID namespaces. `TimelineClip.id` identifies
+            // this occurrence, while the authored project carries the stable
+            // document/clip ID. Keep both so callers can pass the occurrence
+            // ID straight back to an edit tool.
+            if liveClips.indices.contains(occurrence.index) {
+                row["occurrence_id"] = occurrence.assetID == nil ? liveClips[occurrence.index].id.uuidString : occurrence.id
+            }
+            if let id = occurrence.id {
+                row["clip_id"] = id
+                row["document_id"] = id
+            }
+            if let input = occurrence.input {
+                row["source_from"] = input.from.description
+                row["source_to"] = input.to.description
+            }
+            if let file = occurrence.file { row["file"] = file }
+            if let asset = occurrence.assetID { row["asset_id"] = asset }
+            return row
+        }
+    }
+
     func mcpCommand(tool: String, arguments: [String: Any],
                     validateCommit: @escaping @MainActor () throws -> Void) async throws -> [String: Any]? {
         let cancellation = EditCancellation()
@@ -41,6 +74,7 @@ extension EditorModel {
     private func performSequenceCommand(tool: String, arguments: [String: Any], cancellation: EditCancellation,
                                         validateCommit: @escaping @MainActor () throws -> Void) async throws -> [String: Any]? {
         let input = SequenceInput(fields: arguments)
+        let revisionBeforeControl = mcpRevision
         let checkLiveAccess: @MainActor () throws -> Void = { [self] in
             try validateCommit()
             guard editorWindow?.attachedSheet == nil else {
@@ -51,9 +85,22 @@ extension EditorModel {
         switch tool {
         case "history_read":
             return mcpHistory()
+        case "timeline_marker_read", "timeline_marker_add", "timeline_marker_remove":
+            return try mcpTimelineMarkerCommand(tool, input: input)
         case "timeline_item_split":
             guard canEdit, !mcpHasActiveTrim else { throw input.busy() }
-            let id = try input.occurrence(in: self)
+            let id: UUID
+            if arguments["occurrence"] != nil {
+                id = try input.occurrence(in: self)
+            } else {
+                let time = try input.time("time")
+                guard try input.string("space") == "sequence",
+                      let item = try stillProject.timelineOccurrences().first(where: { $0.output.from < time && time < $0.output.to }),
+                      timelineClips.indices.contains(item.index) else {
+                    throw input.invalid("Choose a time inside a sequence item or supply the occurrence for source time.")
+                }
+                id = timelineClips[item.index].id
+            }
             let sourceTime = try input.sourcePosition(in: self, occurrence: id)
             let outcome: SplitOutcome = try await withCheckedThrowingContinuation { continuation in
                 split(id, atSourceTime: sourceTime, cancellation: cancellation, check: {
@@ -123,7 +170,69 @@ extension EditorModel {
         result["selected_occurrence"] = mcpSelectedItemID
         if let markIn { result["mark_in_seconds"] = markIn }
         if let markOut { result["mark_out_seconds"] = markOut }
+        if let action = arguments["action"] as? String,
+           ["move", "trim", "restore_edge", "delete_clip", "apply_csv", "split_range", "delete_range"].contains(action) {
+            result["action"] = action
+            result["changed"] = mcpRevision != revisionBeforeControl
+            result["operation_count"] = mcpRevision == revisionBeforeControl ? 0 : 1
+            result["boundaries"] = mcpTimelineBoundaries()
+            if let id = (arguments["occurrence"] as? String).flatMap(UUID.init(uuidString:)) {
+                result["edited_occurrence"] = id.uuidString
+                if let occurrence = mcpOccurrence(id) {
+                    result["edited_boundary"] = ["from": occurrence.start.description, "to": occurrence.end.description]
+                }
+            }
+            if action == "delete_range", let from = arguments["from"] as? String, let to = arguments["to"] as? String {
+                result["deleted_range"] = ["from": from, "to": to]
+            }
+        }
         return result
+    }
+
+    private func mcpTimelineMarkerCommand(_ tool: String, input: SequenceInput) throws -> [String: Any] {
+        guard !isBusy, alert == nil else { throw input.busy() }
+        let current = stillProject
+        func markerJSON(_ marker: ProjectAnalysisAnnotations.TimelineMarker) -> [String: Any] {
+            var value: [String: Any] = ["id": marker.id, "time": marker.time.description, "name": marker.name]
+            if let note = marker.note { value["note"] = note }
+            return value
+        }
+        if tool == "timeline_marker_read" {
+            return ["space": "sequence", "markers": current.analysisAnnotations.timelineMarkers.map(markerJSON),
+                    "revision": mcpRevision]
+        }
+        guard canEdit else { throw input.busy() }
+        var annotations = current.analysisAnnotations
+        let marker: ProjectAnalysisAnnotations.TimelineMarker
+        switch tool {
+        case "timeline_marker_add":
+            let time = try input.time("time")
+            guard time >= .zero, time <= mcpDuration else { throw input.invalid("Marker time is outside the sequence.") }
+            let name = try input.string("name").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { throw input.invalid("Supply a nonempty marker name.") }
+            let id = (input.fields["marker_id"] as? String) ?? UUID().uuidString
+            guard !annotations.timelineMarkers.contains(where: { $0.id == id }) else {
+                throw input.invalid("A marker with that ID already exists.")
+            }
+            marker = .init(id: id, time: time, name: name, note: input.fields["note"] as? String)
+            annotations.timelineMarkers.append(marker)
+            annotations.timelineMarkers.sort { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
+        case "timeline_marker_remove":
+            let id = try input.string("marker_id")
+            guard let index = annotations.timelineMarkers.firstIndex(where: { $0.id == id }) else {
+                throw input.invalid("Unknown timeline marker.")
+            }
+            marker = annotations.timelineMarkers.remove(at: index)
+        default: throw input.invalid("Unsupported timeline marker operation.")
+        }
+        var candidate = current
+        candidate.analysisAnnotations = annotations
+        try applyStillProjectByHand(candidate, action: tool == "timeline_marker_add" ? "Add Timeline Marker" : "Remove Timeline Marker")
+        return ["space": "sequence", "marker": markerJSON(marker), "marker_id": marker.id, "id": marker.id,
+                "markers": annotations.timelineMarkers.map(markerJSON),
+                "action": tool == "timeline_marker_add" ? "Add Timeline Marker" : "Remove Timeline Marker",
+                "changed": true, "operation_count": 1, "history_retained": mcpHistoryLimit > 0,
+                "revision": mcpRevision]
     }
 
     private func mcpCheckNotice() throws {

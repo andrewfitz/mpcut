@@ -167,25 +167,30 @@ struct MulticamSyncSheet: View {
             Text("Current offset: \(suggestion.currentOffset.description) s")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
-            if let offset = suggestion.metadataOffset {
-                proposal(suggestion, source: source, offset: offset,
-                         label: suggestion.stamp?.kind == .broadcastWave ? "Broadcast Wave" : "Timecode")
-            }
-            if let issue = suggestion.metadataIssue {
-                Text(issue).foregroundStyle(.secondary)
-            }
-            if let offset = suggestion.waveformOffset {
-                proposal(suggestion, source: source, offset: offset, label: "Waveform")
-                if let drift = suggestion.drift {
-                    let first = suggestion.matches.first?.referenceTime.description ?? ""
-                    let last = suggestion.matches.last?.referenceTime.description ?? ""
-                    Text("Offset change: \(drift.description) s from \(first) s to \(last) s on the reference clock.")
-                } else {
-                    Text("Drift unavailable. Two matches at least 30 s apart are needed.")
-                        .foregroundStyle(.secondary)
+            if suggestion.alreadyAligned {
+                Text("Already aligned at the current offset.")
+                    .foregroundStyle(.secondary)
+            } else {
+                if let offset = suggestion.metadataOffset {
+                    proposal(suggestion, source: source, offset: offset,
+                             label: suggestion.stamp?.kind == .broadcastWave ? "Broadcast Wave" : "Timecode")
                 }
-            } else if let issue = suggestion.waveformIssue {
-                Text(issue).foregroundStyle(.secondary)
+                if let issue = suggestion.metadataIssue {
+                    Text(issue).foregroundStyle(.secondary)
+                }
+                if let offset = suggestion.waveformOffset {
+                    proposal(suggestion, source: source, offset: offset, label: "Waveform")
+                    if let drift = suggestion.drift {
+                        let first = suggestion.matches.first?.referenceTime.description ?? ""
+                        let last = suggestion.matches.last?.referenceTime.description ?? ""
+                        Text("Offset change: \(drift.description) s from \(first) s to \(last) s on the reference clock.")
+                    } else {
+                        Text("Drift unavailable. Two matches at least 30 s apart are needed.")
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let issue = suggestion.waveformIssue {
+                    Text(issue).foregroundStyle(.secondary)
+                }
             }
         }
     }

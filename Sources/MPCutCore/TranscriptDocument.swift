@@ -38,6 +38,54 @@ public struct TranscriptActivityFrame: Codable, Equatable, Sendable {
     }
 }
 
+/// Coverage and provenance for one recognized source interval. Older transcript
+/// documents omit this list and continue to use their document-level provenance.
+public struct TranscriptCoverageInterval: Codable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case range
+        case resultKey = "result_key"
+        case engine
+        case model
+        case modelRevision = "model_revision"
+        case language
+        case speakersReconciled = "speakers_reconciled"
+    }
+
+    public var range: MulticamRange
+    public var resultKey: String
+    public var engine: String?
+    public var model: String?
+    public var modelRevision: String?
+    public var language: String?
+    public var speakersReconciled: Bool
+
+    public init(range: MulticamRange, resultKey: String, engine: String? = nil,
+                model: String? = nil, modelRevision: String? = nil, language: String? = nil,
+                speakersReconciled: Bool = false) {
+        self.range = range
+        self.resultKey = resultKey
+        self.engine = engine
+        self.model = model
+        self.modelRevision = modelRevision
+        self.language = language
+        self.speakersReconciled = speakersReconciled
+    }
+}
+
+extension TranscriptCoverageInterval {
+    public init(from decoder: Decoder) throws {
+        try ProjectField.rejectUnknown(CodingKeys.self, in: decoder, code: "invalid_transcript")
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(range: try fields.decode(MulticamRange.self, forKey: .range),
+                  resultKey: try fields.decode(String.self, forKey: .resultKey),
+                  engine: try fields.decodeIfPresent(String.self, forKey: .engine),
+                  model: try fields.decodeIfPresent(String.self, forKey: .model),
+                  modelRevision: try fields.decodeIfPresent(String.self, forKey: .modelRevision),
+                  language: try fields.decodeIfPresent(String.self, forKey: .language),
+                  speakersReconciled: try fields.decode(Bool.self, forKey: .speakersReconciled))
+    }
+}
+
 public struct TranscriptTrack: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id
@@ -56,6 +104,7 @@ public struct TranscriptTrack: Codable, Equatable, Sendable {
         case error
         case warning
         case approximateClock = "approximate_clock"
+        case coverageIntervals = "coverage_intervals"
     }
     public var id: String
     public var name: String
@@ -73,13 +122,14 @@ public struct TranscriptTrack: Codable, Equatable, Sendable {
     public var error: String?
     public var warning: String?
     public var approximateClock: Bool?
+    public var coverageIntervals: [TranscriptCoverageInterval]
 
     public init(id: String, name: String, sourceID: String? = nil, streamIndex: Int? = nil, channel: Int? = nil,
                 origin: RationalTime = .zero, sessionStart: RationalTime = .zero, coverage: TranscriptCoverage = .recognized,
                 role: TranscriptRole = .unknown, activity: [TranscriptActivityFrame] = [],
                 words: [TranscriptWord]? = nil, speakers: [TranscriptSpeaker]? = nil,
                 streamEvidence: TranscriptJSONValue? = nil, error: String? = nil, warning: String? = nil,
-                approximateClock: Bool? = nil) {
+                approximateClock: Bool? = nil, coverageIntervals: [TranscriptCoverageInterval] = []) {
         self.id = id
         self.name = name
         self.sourceID = sourceID
@@ -96,6 +146,7 @@ public struct TranscriptTrack: Codable, Equatable, Sendable {
         self.error = error
         self.warning = warning
         self.approximateClock = approximateClock
+        self.coverageIntervals = coverageIntervals
     }
 }
 
@@ -119,6 +170,7 @@ extension TranscriptTrack {
         self.error = try fields.decodeIfPresent(String.self, forKey: .error)
         self.warning = try fields.decodeIfPresent(String.self, forKey: .warning)
         self.approximateClock = try fields.decodeIfPresent(Bool.self, forKey: .approximateClock)
+        self.coverageIntervals = try fields.decodeIfPresent([TranscriptCoverageInterval].self, forKey: .coverageIntervals) ?? []
     }
 }
 

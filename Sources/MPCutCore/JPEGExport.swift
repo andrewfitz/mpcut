@@ -18,7 +18,7 @@ package enum JPEGReviewSize {
     /// The part of the picture to return, in fractions of its width and height measured from the top left.
     /// A crop keeps the picture's own pixels up to `maxEdge`, so small detail in a large picture stays legible.
     @TaskLocal package static var region: CGRect?
-    static let byteLimit = 1_048_576
+    package static let byteLimit = 1_048_576
     static let tooLarge = "The review JPEG exceeds 1 MiB."
     /// One reply carries several pictures within these limits.
     package static let batchFrames = 12
@@ -78,7 +78,7 @@ package enum JPEGReviewSize {
 
     /// Encodes at the review quality, then lower, until the picture fits the inline limit. What a reader
     /// can make out depends on the picture's size far more than its quality, so quality gives way first.
-    static func encode(_ make: (Double) throws -> Data?) throws -> Data {
+    package static func encode(_ make: (Double) throws -> Data?) throws -> Data {
         var smallest: Data?
         for quality in [0.62, 0.45, 0.3, 0.2] {
             guard let data = try make(quality) else { break }
@@ -409,7 +409,7 @@ public enum JPEGExport {
         guard !times.isEmpty else { throw CutError(code: "invalid_range", message: "Supply at least one group time.") }
         try project.validate()
         for time in times where !project.range.contains(time) {
-            throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the group range.")
+            throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the group range \(project.range.from.description)–\(project.range.to.description).")
         }
         let engine = CutEngine(cancelled: cancelled, useSidecar: useSidecar)
         let sourceDirectory = document.map(ProjectFile.directory(of:)) ??
@@ -807,7 +807,7 @@ public enum JPEGExport {
                 try control.check()
                 let index = media.frames.lowerBound { $0.time > time } - 1
                 guard time >= .zero, time < media.duration, index >= 0 else {
-                    throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the visible source.")
+                    throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the visible source range \(RationalTime.zero.description)–\(media.duration.description).")
                 }
                 let frame = media.frames[index]
                 return JPEGRange(number: i + 1, span: AudioSpan(from: max(.zero, frame.time),

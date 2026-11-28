@@ -18,6 +18,7 @@ struct MPTranscriptPCM {
     AVChannelLayout layout;
     enum AVSampleFormat format;
     int rate, channel;
+    double source_origin;
     int64_t input_position, output_position, output_length;
     // A continuous run of decoded PCM: where its first sample falls on the source
     // clock, exactly and rounded, and the samples received since.
@@ -69,13 +70,20 @@ static int open_resampler(MPTranscriptPCM *pcm, int rate)
 
 MPTranscriptPCM *mp_transcript_pcm_open(const char *path, int64_t samples, int rate, int channel)
 {
-    if (samples < 0 || samples > (UINT32_MAX - 36) / 2 || rate <= 0 || channel < -1) return NULL;
+    return mp_transcript_pcm_open_at(path, samples, rate, channel, 0);
+}
+
+MPTranscriptPCM *mp_transcript_pcm_open_at(const char *path, int64_t samples, int rate, int channel,
+                                           double source_origin)
+{
+    if (samples < 0 || samples > (UINT32_MAX - 36) / 2 || rate <= 0 || channel < -1 || !isfinite(source_origin)) return NULL;
     MPTranscriptPCM *pcm = calloc(1, sizeof(*pcm));
     if (!pcm) return NULL;
     pcm->file = fopen(path, "wb");
     // A frame resamples to a few hundred bytes. Collect them instead of writing each block.
     if (pcm->file) setvbuf(pcm->file, NULL, _IOFBF, file_buffer);
     pcm->channel = channel;
+    pcm->source_origin = source_origin;
     pcm->output_length = samples;
     pcm->level_capacity = (samples + level_window - 1) / level_window;
     pcm->levels = av_calloc(FFMAX(pcm->level_capacity, 1), sizeof(*pcm->levels));
@@ -268,6 +276,7 @@ int mp_transcript_frame(MPTranscriptPCM *pcm, const AVFrame *frame, double start
         frame->ch_layout.nb_channels <= 0 || pcm->channel >= frame->ch_layout.nb_channels ||
         fabs(start) > (double)(INT64_MAX / 2) / frame->sample_rate)
         return AVERROR_INVALIDDATA;
+    start -= pcm->source_origin;
     int ret;
     if (frame->sample_rate != pcm->rate && (ret = change_rate(pcm, frame->sample_rate)) < 0) return ret;
     int64_t end = av_rescale_rnd(pcm->output_length, pcm->rate, output_rate, AV_ROUND_UP);

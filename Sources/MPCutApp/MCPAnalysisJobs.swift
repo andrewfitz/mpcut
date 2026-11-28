@@ -117,6 +117,9 @@ final class MCPAnalysisReceipt {
         result["input_revision"] = revision
         result["kind"] = kind
         result["status"] = state
+        // `state` is the common job lifecycle field. Keep `status` for clients
+        // that used the older analysis-only name.
+        result["state"] = state
         result["origin"] = "mcp"
         if cancellationRequested && state == "running" { result["cancellation_requested"] = true }
         if let progress = nativeProgress?() { result["progress"] = progress }

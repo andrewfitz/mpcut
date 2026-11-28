@@ -15,7 +15,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "angle_id": {
           "type": "string",
@@ -73,7 +75,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -133,7 +137,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -212,7 +218,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "mode": {
           "type": "string",
@@ -598,7 +606,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -637,7 +647,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -849,7 +861,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -946,7 +960,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -1171,7 +1187,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique operation ID for this edit. Retry the same request with the same ID."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "original": {
           "type": "object",

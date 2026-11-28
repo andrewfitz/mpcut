@@ -8,6 +8,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -77,6 +78,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -128,6 +130,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -180,6 +183,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -312,6 +316,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -552,6 +557,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -784,6 +790,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -867,6 +874,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -977,6 +985,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1014,6 +1023,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1194,6 +1204,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1231,6 +1242,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1298,6 +1310,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1484,6 +1497,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -1745,6 +1759,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2002,6 +2017,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2150,6 +2166,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2365,6 +2382,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2416,6 +2434,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2644,6 +2663,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2872,6 +2892,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -2900,6 +2921,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3004,6 +3026,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3161,6 +3184,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3208,6 +3232,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3255,6 +3280,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3326,6 +3352,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3461,6 +3488,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3575,6 +3603,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3671,6 +3700,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3792,6 +3822,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3848,6 +3879,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3908,6 +3940,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -3938,6 +3971,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -4034,6 +4068,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -4122,6 +4157,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -4511,6 +4547,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "working_directory": {
@@ -4854,6 +4891,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "project_path": {
@@ -4911,6 +4949,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "project_path": {
@@ -4962,6 +5001,7 @@
         "operation_id": {
           "type": "string",
           "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
           "description": "A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained."
         },
         "project_path": {

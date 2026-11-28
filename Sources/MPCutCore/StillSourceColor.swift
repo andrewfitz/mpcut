@@ -13,9 +13,11 @@ extension StillProgramColorPolicy {
         let possibleHDR = source.bitDepth >= 10 && ["hevc", "av1", "vp9"].contains(source.codec)
         if hdrTransfer {
             guard source.bitDepth >= 10, primaries == "bt2020",
-                  matrix == "bt2020nc" || matrix == "bt2020c", range != nil else { throw ambiguousColor() }
+                  matrix == "bt2020nc" || matrix == "bt2020c", range != nil else {
+                throw ambiguousColor(source: source)
+            }
         } else if transfer == nil && (wide || possibleHDR) {
-            throw ambiguousColor()
+            throw ambiguousColor(source: source)
         }
         return Self(transfer: transfer ?? "bt709", primaries: primaries ?? "bt709",
                     matrix: matrix ?? "bt709", range: range ?? (source.pixelFormat.hasPrefix("yuvj") ? "pc" : "tv"),
@@ -36,7 +38,7 @@ extension StillProgramColorPolicy {
         if ["smpte2084", "arib-std-b67"].contains(transfer) {
             guard source.bitDepth >= 10, primaries == "bt2020",
                   matrix == "bt2020nc" || matrix == "bt2020c",
-                  ["tv", "pc"].contains(range) else { throw Self.ambiguousColor() }
+                  ["tv", "pc"].contains(range) else { throw Self.ambiguousColor(source: source) }
         }
     }
 
@@ -44,8 +46,12 @@ extension StillProgramColorPolicy {
         ["", "unknown", "unspecified", "reserved"].contains(value) ? nil : value
     }
 
-    private static func ambiguousColor() -> CutError {
-        CutError(code: "ambiguous_still_color",
-                 message: "The camera color signaling cannot establish an HDR or SDR rendition. Set an explicit interpretation before generating matching still picture.")
+    private static func ambiguousColor(source: StreamInfo) -> CutError {
+        let transfer = source.colorTransfer.isEmpty ? "unspecified" : source.colorTransfer
+        let primaries = source.colorPrimaries.isEmpty ? "unspecified" : source.colorPrimaries
+        let matrix = source.colorMatrix.isEmpty ? "unspecified" : source.colorMatrix
+        let range = source.colorRange.isEmpty ? "unspecified" : source.colorRange
+        return CutError(code: "ambiguous_still_color",
+                        message: "The camera color space cannot establish an HDR or SDR rendition (transfer \(transfer), primaries \(primaries), matrix \(matrix), range \(range)). Set an explicit interpretation before generating matching still picture.")
     }
 }

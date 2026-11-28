@@ -1,7 +1,125 @@
 [
   {
+    "name": "timeline_marker_read",
+    "description": "Read persisted non-destructive markers on the timeline. Times use sequence time for an ordinary edit and group time for multicam.",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string",
+          "description": "Opaque live document handle from project_windows_list."
+        }
+      },
+      "required": [
+        "project_handle"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "timeline_marker_add",
+    "description": "Add a persisted non-destructive marker to the timeline. Times use sequence time for an ordinary edit and group time for multicam.",
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "marker_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sequence time as rational seconds."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "project_handle",
+        "expected_revision",
+        "operation_id",
+        "time",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "timeline_marker_remove",
+    "description": "Remove a persisted non-destructive marker from the timeline.",
+    "annotations": {
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_handle": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "marker_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "project_handle",
+        "expected_revision",
+        "operation_id",
+        "marker_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "timeline_item_split",
-    "description": "Split the specified clip, assembly range or inserted still with native undo history. Split a still at an interior presentation boundary in sequence or assembly time.",
+    "description": "Split at an interior output time in sequence or assembly time. An occurrence is optional for output time and required for source or group time.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -15,7 +133,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "space": {
           "type": "string",
@@ -49,8 +169,7 @@
         "expected_revision",
         "operation_id",
         "space",
-        "time",
-        "occurrence"
+        "time"
       ],
       "additionalProperties": false
     }
@@ -173,7 +292,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Fresh UUID for each distinct mutation. Reuse only for an identical retry."
         }
       },
       "required": [
@@ -200,7 +321,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Fresh UUID for each distinct mutation. Reuse only for an identical retry."
         }
       },
       "required": [
@@ -227,7 +350,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Fresh UUID for each distinct mutation. Reuse only for an identical retry."
         },
         "index": {
           "type": "integer",
@@ -265,7 +390,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -460,7 +587,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -535,7 +664,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",
@@ -697,7 +828,9 @@
         },
         "operation_id": {
           "type": "string",
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "action": {
           "type": "string",

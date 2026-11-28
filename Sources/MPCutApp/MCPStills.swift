@@ -167,7 +167,12 @@ extension ProjectSession {
     func mcpSplitInlineStill(arguments: [String: Any], checkAccess: @MainActor () throws -> Void) throws -> [String: Any]? {
         guard let project = mcpStillProject, !project.stillInserts.isEmpty else { return nil }
         let target = arguments["occurrence"]
+        let outputClock = isMulticam ? "assembly" : "sequence"
+        let time = try (arguments["time"] as? String).map(RationalTime.init(parsing:))
         let card = try project.mcpStillOccurrences().first {
+            if target == nil, arguments["space"] as? String == outputClock, let time {
+                return $0.from < time && time < $0.to
+            }
             if isMulticam { return target.flatMap(mcpInteger) == $0.index }
             return (target as? String) == $0.insert.id
         }

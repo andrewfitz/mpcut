@@ -289,6 +289,63 @@ final class MCPReviewFrameTests: XCTestCase {
         XCTAssertEqual(result["occurrence"] as? String, "1")
     }
 
+    func testContactSheetReturnsDecodableJPEGAndFrameMetadata() async throws {
+        let preferences = EditorPreferences()
+        preferences.useAnalysisSidecars = false
+        let registry = ProjectSessions(preferences: preferences)
+        let session = ProjectSession(id: UUID(), preferences: preferences)
+        defer { session.end() }
+        let fixture = try XCTUnwrap(Bundle.module.url(forResource: "Scene-Cadence-Change", withExtension: "mov", subdirectory: "Fixtures"))
+        session.editor.importFiles([fixture])
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while session.editor.isBusy {
+            guard ContinuousClock.now < deadline else { throw CancellationError() }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let cases: [(String, Int?, Int?, Int)] = [
+            ("sequence", 160, nil, 12), ("source", 3840, nil, 12), ("sequence", 320, nil, 2),
+            ("sequence", nil, nil, 12), ("source", nil, 160, 12), ("sequence", 640, 320, 12),
+        ]
+        for (clock, edge, tileEdge, count) in cases {
+            let times = (0..<count).map { $0.isMultiple(of: 2) ? "0" : "1/2" }
+            var arguments: [String: Any] = ["space": clock, "times": times, "contact_sheet": true]
+            arguments["max_edge"] = edge
+            arguments["tile_max_edge"] = tileEdge
+            if clock == "source" { arguments["file"] = fixture.path }
+            let result = try await registry.mcpReviewFrame(arguments: arguments, session: session, checkAccess: {})
+            XCTAssertEqual(result["contact_sheet"] as? Bool, true)
+            let encoded = try XCTUnwrap(result["jpeg"] as? String)
+            let bytes = try XCTUnwrap(Data(base64Encoded: encoded))
+            XCTAssertLessThanOrEqual(bytes.count, 1 << 20)
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(bytes as CFData, nil))
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            XCTAssertEqual(image.width, result["width"] as? Int)
+            XCTAssertEqual(image.height, result["height"] as? Int)
+            XCTAssertLessThanOrEqual(max(image.width, image.height), edge ?? 3840)
+            if edge == nil, count == 12 {
+                let tile = tileEdge ?? 320
+                let caption = max(16, tile / 14)
+                let rowHeight = tile * 9 / 16 + caption
+                XCTAssertEqual(image.width, 4 * tile)
+                XCTAssertEqual(image.height, 3 * rowHeight)
+                for index in 0..<count {
+                    // Read the caption strip without any of the picture above it.
+                    let box = CGRect(x: (index % 4) * tile, y: (index / 4 + 1) * rowHeight - caption,
+                                     width: tile, height: caption)
+                    let strip = try XCTUnwrap(image.cropping(to: box))
+                    var pixels = [UInt8](repeating: 0, count: tile * caption)
+                    let context = try XCTUnwrap(CGContext(data: &pixels, width: tile, height: caption, bitsPerComponent: 8,
+                                                          bytesPerRow: tile, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+                    context.draw(strip, in: CGRect(x: 0, y: 0, width: tile, height: caption))
+                    XCTAssertGreaterThan(pixels.filter { $0 > 150 }.count, 10, "Missing caption on tile \(index)")
+                }
+            }
+            let frames = try XCTUnwrap(result["frames"] as? [[String: Any]])
+            XCTAssertEqual(frames.compactMap { $0["time"] as? String }, times)
+            XCTAssertTrue(frames.allSatisfy { $0["jpeg"] == nil })
+        }
+    }
+
     func testTileReviewSeparatesOutputAndExplicitSourceAndReportsFrameDuration() async throws {
         let preferences = EditorPreferences()
         preferences.useAnalysisSidecars = false

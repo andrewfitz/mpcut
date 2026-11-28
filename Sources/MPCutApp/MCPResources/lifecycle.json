@@ -19,7 +19,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "key": {
           "type": "string",
@@ -1485,7 +1487,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "kind": {
           "type": "string",
@@ -1522,7 +1526,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "project_path": {
           "type": "string",
@@ -1548,7 +1554,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "draft_path": {
           "type": "string",
@@ -1583,7 +1591,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "paths": {
           "type": "array",
@@ -1629,7 +1639,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "project_path": {
           "type": "string",
@@ -1668,7 +1680,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "changes": {
           "type": "string",
@@ -1809,7 +1823,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source_order": {
           "type": "array",
@@ -1896,7 +1912,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique operation ID for identical retries."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -1941,7 +1959,10 @@
         "operation_id": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 128,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [

@@ -60,7 +60,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for this request. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "folder": {
           "type": "string",
@@ -108,7 +109,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for this request. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "from": {
           "type": "string",
@@ -293,7 +295,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for this request. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source": {
           "type": "string",
@@ -452,7 +455,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for this request. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source": {
           "type": "string",
@@ -492,7 +496,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for this request. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "source": {
           "type": "string",

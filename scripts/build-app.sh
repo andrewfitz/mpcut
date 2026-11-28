@@ -46,12 +46,23 @@ if [[ -z "${MPCUT_TILETRAIL_PREFIX:-}" ]]; then
 fi
 MPCUT_TILETRAIL_PREFIX=$(cd "$MPCUT_TILETRAIL_PREFIX" && pwd)
 export MPCUT_TILETRAIL_PREFIX
-for file in include/tiletrail.h lib/libtiletrail.a LICENSE; do
+tiletrail_license="$MPCUT_TILETRAIL_PREFIX/LICENSE"
+if [[ ! -f "$tiletrail_license" && -f "$root/../tiletrail/LICENSE" ]]; then
+    # Local TileTrail builds may omit the source license from their link prefix.
+    # Keep the dependency license in the app bundle without weakening the
+    # required header and library checks for the compiled dependency.
+    tiletrail_license="$root/../tiletrail/LICENSE"
+fi
+for file in include/tiletrail.h lib/libtiletrail.a; do
     if [[ ! -f "$MPCUT_TILETRAIL_PREFIX/$file" ]]; then
         echo "The participant-analysis artifact is missing $file." >&2
         exit 1
     fi
 done
+if [[ ! -f "$tiletrail_license" ]]; then
+    echo "The participant-analysis artifact is missing LICENSE." >&2
+    exit 1
+fi
 
 "$root/scripts/build-ffmpeg.sh"
 ffmpeg="$root/.build/mpcut-ffmpeg"
@@ -87,7 +98,7 @@ fi
 install -m 755 "$ffmpeg/install/bin/ffmpeg" "$contents/Helpers/ffmpeg"
 install -m 644 "$root/packaging/Info.plist" "$contents/Info.plist"
 install -m 644 "$root/packaging/Credits.html" "$contents/Resources/Credits.html"
-install -m 644 "$MPCUT_TILETRAIL_PREFIX/LICENSE" "$contents/Resources/TileTrail-LICENSE.txt"
+install -m 644 "$tiletrail_license" "$contents/Resources/TileTrail-LICENSE.txt"
 (cd "$root/packaging/premiere" && /usr/bin/zip -q -X "$contents/Resources/MPCut Premiere.ccx" manifest.json index.html index.js)
 manual="$contents/Resources/Documentation"
 mkdir -p "$manual/packaging"
@@ -172,8 +183,22 @@ for binary in "$contents"/Frameworks/*.dylib "$contents"/Helpers/* "$contents/Ma
     codesign --force --sign - --timestamp=none "$binary"
 done
 
+# Every bundle gets the next build number, shown as "Version 2.0.0 (N)" in About MPCut. The counter lives in the
+# repository's shared Git folder, so every worktree and every clean build continues one sequence, and it never falls
+# below the commit count. A lock keeps two builds running at once from taking the same number.
+build_counter_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || printf '%s' "$root/.build")
+build_counter="$build_counter_dir/mpcut-build-number"
+build_lock="$build_counter.lock"
+for _ in {1..100}; do mkdir "$build_lock" 2>/dev/null && break; sleep 0.1; done
+[[ -d "$build_lock" ]] || { echo "Could not lock the build number at $build_lock." >&2; exit 1; }
+last_build=$(cat "$build_counter" 2>/dev/null || true)
+[[ $last_build =~ ^[0-9]+$ ]] || last_build=0
+commit_count=$(git -C "$root" rev-list --count HEAD 2>/dev/null || echo 0)
+build_number=$(( last_build + 1 > commit_count ? last_build + 1 : commit_count ))
+printf '%s\n' "$build_number" > "$build_counter"
+rmdir "$build_lock"
 plutil -insert CFBundleShortVersionString -string "$version" "$contents/Info.plist"
-plutil -insert CFBundleVersion -string "$version" "$contents/Info.plist"
+plutil -insert CFBundleVersion -string "$build_number" "$contents/Info.plist"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --deep --strict "$app"
 plutil -lint "$contents/Info.plist"

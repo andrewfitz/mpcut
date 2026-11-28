@@ -34,6 +34,73 @@ final class MCPTilesTests: XCTestCase {
         }
     }
 
+    func testSequenceTileToolsAcceptClipIDAsSourceID() async throws {
+        try await withSequence { sessions, session in
+            let clip = try XCTUnwrap(session.editor.sequenceClips.first)
+            let result = try await sessions.handleMCPCommand(tool: "tiles_editor_box_add", arguments: [
+                "expected_revision": session.mcpRevision,
+                "source_id": clip.id,
+                "tile_id": "clip-id-tile",
+                "from": "0",
+                "to": "1/100",
+                "bounds": "0,0,1,1"
+            ], session: session, checkAccess: {})
+            XCTAssertEqual(result["tile_id"] as? String, "clip-id-tile")
+            XCTAssertEqual(session.participantProject.sources.first?.sourceID, clip.file)
+        }
+    }
+
+    func testScanAcceptsEachSequenceIdentityFromEditorState() async throws {
+        _ = NSApplication.shared
+        try await withSequence { sessions, session in
+            let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 400, height: 300),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            sessions.register(session, window: window)
+            defer { sessions.windowClosed(session); window.close() }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let socketDirectory = "/tmp/mpcut-test-" + UUID().uuidString
+            let bridge = MCPLocalControl(sessions: sessions, socket: MCPSocket(directory: socketDirectory))
+            sessions.preferences.localMCPEnabled = true
+            bridge.observeSetting()
+            defer { bridge.stop(); try? FileManager.default.removeItem(atPath: socketDirectory) }
+
+            let target = ["project_handle": session.mcpHandle]
+            let state = try await bridge.perform(tool: "project_editor_state_read", arguments: target)
+            let clip = try XCTUnwrap((state["clips"] as? [[String: Any]])?.first)
+            let file = try XCTUnwrap(clip["file"] as? String)
+            let source = try XCTUnwrap(clip["source_id"] as? String)
+            let occurrence = try XCTUnwrap(clip["occurrence_id"] as? String)
+            let document = try XCTUnwrap(clip["clip_id"] as? String)
+            XCTAssertNotEqual(source, file)
+            XCTAssertNotEqual(source, document)
+            let selectors = [("source_id", source), ("source_id", occurrence), ("source_id", document),
+                             ("source_id", file), ("clip_id", occurrence)]
+            for (index, selector) in selectors.enumerated() {
+                let output = directory.appendingPathComponent("\(index).json")
+                let request: [String: Any] = ["project_handle": session.mcpHandle, selector.0: selector.1,
+                    "output": output.path, "backend": "cpu-only", "feed_layout": "1x1",
+                    "sampling": "sparse", "no_sidecar": true]
+                let receipt = try await bridge.perform(tool: "tiles_editor_scan", arguments: request)
+                let id = try XCTUnwrap(receipt["job_id"] as? String)
+                let deadline = ContinuousClock.now + .seconds(15)
+                while true {
+                    let job = try await bridge.perform(tool: "analysis_job_status_read",
+                        arguments: ["project_handle": session.mcpHandle, "job_id": id])
+                    if job["status"] as? String != "running" {
+                        XCTAssertEqual(job["status"] as? String, "succeeded", String(describing: job))
+                        XCTAssertEqual((job["result"] as? [String: Any])?["source_id"] as? String, file)
+                        break
+                    }
+                    guard .now < deadline else { throw CancellationError() }
+                    try await Task.sleep(for: .milliseconds(25))
+                }
+            }
+        }
+    }
+
     func testLivePendingChoicesReplayAndDiscardAreUndoable() async throws {
         _ = NSApplication.shared
         try await withSequence { sessions, session in
@@ -64,7 +131,7 @@ final class MCPTilesTests: XCTestCase {
             let read = try await bridge.perform(tool: "tiles_editor_pending_read", arguments: target)
             let token = try XCTUnwrap(read["review_token"] as? String)
             let stage = target.merging([
-                "expected_revision": session.mcpRevision, "operation_id": "pending-stage",
+                "expected_revision": session.mcpRevision, "operation_id": UUID().uuidString,
                 "review_token": token, "choices": ["expected_feeds": "2", "edited_hints": true],
             ]) { _, new in new }
             let staged = try await bridge.perform(tool: "tiles_editor_pending_stage", arguments: stage)
@@ -89,7 +156,7 @@ final class MCPTilesTests: XCTestCase {
                 XCTAssertEqual(error.code, "stale_tile_review")
             }
             let discard = target.merging([
-                "expected_revision": session.mcpRevision, "operation_id": "pending-discard",
+                "expected_revision": session.mcpRevision, "operation_id": UUID().uuidString,
                 "review_token": try XCTUnwrap(pending["review_token"] as? String),
             ]) { _, new in new }
             let discarded = try await bridge.perform(tool: "tiles_editor_pending_discard", arguments: discard)

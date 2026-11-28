@@ -180,11 +180,14 @@ def exercise(client, binary, directory, project):
 
 def scan(client, binary, directory, target, revision):
     output = str(directory / "Live scan.json")
-    receipt = client.call("tiles_editor_scan", **target, expected_revision=revision,
+    state = client.call("project_editor_state_read", **target, limit=1)
+    clip, = state["clips"]
+    receipt = client.call("tiles_editor_scan", **target, expected_revision=revision, source_id=clip["source_id"],
                           backend="cpu-only", sampling="every-frame", feed_layout="2x1",
                           output=output, no_sidecar=True)
     result = wait_job(client, "analysis_job_status_read", receipt["job_id"], **target)
     assert result["state"] == "completed" and result["counts"]["feed_count"] == 2, result
+    assert result["source_id"] == clip["file"], result
     assert Path(result["analysis_file"]).resolve() == Path(output), result
     report = client.call("tiles_editor_inspect", **target, expected_revision=revision, analysis_file=output, at="0")
     assert len(report["tiles"]) == 2, report

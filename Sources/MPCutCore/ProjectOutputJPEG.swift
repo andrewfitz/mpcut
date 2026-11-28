@@ -26,7 +26,7 @@ package struct ProjectOutputJPEG {
 
     package func frame(at time: RationalTime, preset: JPEGPreset) throws -> Frame {
         guard let index = timeline.pictureIndex(at: time) else {
-            throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the program.")
+            throw CutError(code: "invalid_range", message: "Frame time \(time) is outside the program range \(RationalTime.zero.description)–\(timeline.duration.description).")
         }
         let jpeg = try picture.jpeg(at: time, preset: preset)
         let timing = try picture.frameTiming(at: time)

@@ -1,6 +1,10 @@
 import Foundation
 import MPCutCore
 
+func canonicalTileSourceID(_ requested: String?, in project: CutProject) -> String? {
+    requested.map { project.participantSourceID(for: $0) }
+}
+
 func sourceID(in project: CutProject, request: ParticipantRequest, scannedOnly: Bool = true, includingPending: Bool = false) throws -> String {
     let ids: Set<String>
     if scannedOnly {
@@ -11,7 +15,10 @@ func sourceID(in project: CutProject, request: ParticipantRequest, scannedOnly: 
     } else {
         ids = Set(project.sequenceClips?.map(\.file) ?? [])
     }
-    if let id = try request.value("source_id", as: String.self) {
+    let requestedValue = try request.value("source_id", as: String.self)
+        ?? request.value("clip_id", as: String.self)
+    if let requested = requestedValue {
+        let id = canonicalTileSourceID(requested, in: project) ?? requested
         guard ids.contains(id) else { throw CLIError("unknown_source", "Unknown source ID ‘\(id)’.") }
         return id
     }
@@ -27,7 +34,7 @@ extension TilesCLI {
         let requested = try request.value("source_id", as: String.self)
         if operation == .readPending {
             let project = try CutProject.load(from: document)
-            try writeJSON(project.pendingTileReview(requested).report(), pretty: !json)
+            try writeJSON(project.pendingTileReview(canonicalTileSourceID(requested, in: project)).report(), pretty: !json)
             return
         }
 
@@ -37,7 +44,7 @@ extension TilesCLI {
         var sourceID = ""
         var pendingReview: TilesPendingReviewReport?
         let receipt = try mutateProject(request, document: document, action: action, interruption: interruption) { project in
-            sourceID = try project.pendingTileSourceID(requested)
+            sourceID = try project.pendingTileSourceID(canonicalTileSourceID(requested, in: project))
             if let choices {
                 pendingReview = try project.stagePendingTileChoices(sourceID: sourceID, token: token, choices: choices).report()
             } else {
@@ -71,7 +78,7 @@ extension TilesCLI {
             } else {
                 let document = try request.url("project_path")
                 let project = try CutProject.load(from: document)
-                let requested = try request.value("source_id", as: String.self)
+                let requested = canonicalTileSourceID(try request.value("source_id", as: String.self), in: project)
                 let scanned = operation != .inspect
                     || project.participants.sources.contains { requested == nil || requested == $0.sourceID }
                     || project.participants.pendingReviews.contains { requested == nil || requested == $0.sourceID }
@@ -156,7 +163,8 @@ extension TilesCLI {
                 resultFeedID = try project.participants.addFeed(name: request.value("name", as: String.self))
                 return
             }
-            let source = try acceptsPending ? project.pendingTileSourceID(request.value("source_id", as: String.self))
+            let source = try acceptsPending
+                ? project.pendingTileSourceID(canonicalTileSourceID(try request.value("source_id", as: String.self), in: project))
                 : sourceID(in: project, request: request, scannedOnly: !acceptingScan)
             if operation == .accept {
                 let overrides = try request.tileCountHints()

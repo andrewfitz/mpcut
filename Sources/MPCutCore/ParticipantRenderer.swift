@@ -491,7 +491,7 @@ final class ParticipantRenderSession {
 
     func sampleTime(at time: RationalTime, exact: Bool = false) throws -> RationalTime {
         guard time >= .zero, time <= timeline.timeline.duration else {
-            throw CutError(code: "invalid_range", message: "The requested frame is outside the participant program.")
+            throw CutError(code: "invalid_range", message: "The requested frame is outside the participant program range \(RationalTime.zero.description)–\(timeline.timeline.duration.description).")
         }
         if exact, time < timeline.timeline.duration { return time }
         let count = try time.multiplied(by: plan.canvas.frameRate)

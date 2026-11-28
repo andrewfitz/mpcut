@@ -229,6 +229,43 @@ final class AudioWaveformDisplayTests: XCTestCase {
     }
 
     @MainActor
+    func testTimelineWaveformSamplingGridStaysStableWhenViewportScrolls() throws {
+        let lows = (0..<512).map { -Float(($0 * 7) % 19) / 20 }
+        let highs = (0..<512).map { Float(($0 * 11) % 23) / 24 }
+        let detail = DisplayEnvelope(AudioEnvelope(from: 0, to: 4, low: lows, high: highs))
+        let scale: CGFloat = 96
+        let first = CGRect(x: 0, y: 0, width: 256, height: 40)
+        let scrolled = CGRect(x: 96, y: 0, width: 256, height: 40)
+        let firstPath = WaveformDrawing.timelinePath(in: first, sourceStart: 0, pointsPerSecond: scale,
+                                                     displayScale: 1, detail: detail, coarse: nil, gridOrigin: 0)
+        let scrolledPath = WaveformDrawing.timelinePath(in: scrolled, sourceStart: Double(scrolled.minX / scale),
+                                                        pointsPerSecond: scale, displayScale: 1,
+                                                        detail: detail, coarse: nil, gridOrigin: 0)
+
+        func render(_ path: CGPath) throws -> Data {
+            let width = 384, height = 40
+            let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                                  bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                                  bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.setFillColor(gray: 0, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.setFillColor(gray: 1, alpha: 1)
+            context.addPath(path)
+            context.fillPath()
+            return Data(bytes: context.data!, count: height * context.bytesPerRow)
+        }
+
+        let firstImage = try render(firstPath)
+        let scrolledImage = try render(scrolledPath)
+        let rowBytes = 384
+        for y in 0..<40 {
+            let row = y * rowBytes
+            XCTAssertEqual(firstImage[row + 100..<row + 252], scrolledImage[row + 100..<row + 252],
+                           "Waveform changed in the overlap after scrolling")
+        }
+    }
+
+    @MainActor
     func testWaveformCachesRejectReplacementWithSameSizeAndTimestamp() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("mpcut-wave-swap-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)

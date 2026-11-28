@@ -17,7 +17,8 @@ extension TilesCLI {
             let receipt = try mutateProject(input, document: document, action: "Use Feeds as Multicam Angles", interruption: interruption) { project in
                 let sources = project.participants.sources.map(\.sourceID)
                 let clipSource = clipID.flatMap { id in project.sequenceClips?.first { $0.id == id }?.file }
-                guard let source = selectedSource ?? clipSource ?? (sources.count == 1 ? sources.first : nil) else {
+                guard let source = canonicalTileSourceID(selectedSource, in: project) ?? clipSource
+                    ?? (sources.count == 1 ? sources.first : nil) else {
                     throw CLIError("invalid_arguments", "Choose a recording with --source-id.")
                 }
                 let updated = try TileFeedAngles.usingFeeds(in: project, document: document, sourceID: source,

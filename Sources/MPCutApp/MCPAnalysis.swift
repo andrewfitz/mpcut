@@ -62,6 +62,15 @@ private func span(_ value: AudioSpan) -> AnalysisObject {
     ["from": value.from.description, "to": value.to.description]
 }
 
+/// Analysis models retain durations as `Double`, but MCP timeline values use
+/// exact rational strings. Round only at the sample-independent display
+/// precision so binary floating-point noise never crosses the MCP boundary.
+private func rationalSeconds(_ value: Double) -> String {
+    guard value.isFinite else { return "0" }
+    let micros = Int64((value * 1_000_000).rounded())
+    return RationalTime(numerator: micros, denominator: 1_000_000).description
+}
+
 private func scenePage(_ report: SceneReport, source: String, args: AnalysisObject,
                        interval: (RationalTime, RationalTime)? = nil, staleReason: String? = nil) throws -> AnalysisObject {
     let names = Dictionary(uniqueKeysWithValues: report.views.compactMap { view in view.name.map { (view.view, $0) } })
@@ -125,7 +134,7 @@ private func checkAnalysisSource(_ media: MediaInfo) throws {
 extension ProjectSessions {
     func mcpAnalysis(tool: String, arguments args: [String: Any], session: ProjectSession,
                      checkAccess: @escaping @MainActor () throws -> Void) async throws -> [String: Any]? {
-        let read = ["analysis_job_status_read", "analysis_editor_state_read", "silence_editor_pauses_list", "silence_editor_take_candidates_list", "scenes_editor_boundaries_list", "waveform_editor_peaks_read", "waveform_editor_envelope_read"]
+        let read = ["timeline_editor_join_check", "analysis_job_status_read", "analysis_editor_state_read", "silence_editor_pauses_list", "silence_editor_take_candidates_list", "scenes_editor_boundaries_list", "waveform_editor_peaks_read", "waveform_editor_envelope_read"]
         let write = ["analysis_job_cancel", "scenes_editor_scan", "silence_editor_scan", "scenes_editor_scan_cancel", "silence_editor_scan_cancel", "project_editor_media_refresh", "silence_editor_track_select", "silence_editor_threshold_set", "silence_threshold_calibrate_from_marks", "scenes_view_rename",
                      "silence_editor_pause_review", "silence_editor_take_boundary_edit", "timeline_editor_join_preview", "playback_pause_skipping_set", "silence_editor_pauses_shorten", "silence_editor_takes_queue", "analysis_editor_sidecars_save"]
         guard read.contains(tool) || write.contains(tool) else { return nil }
@@ -151,6 +160,56 @@ extension ProjectSessions {
         let canEdit = session.window?.attachedSheet == nil && !reviewOpen
             && (mc ? (multi.project != nil && !multi.isBusy && multi.notice == nil) : editor.canEdit && !editor.mcpHasActiveTrim)
         switch tool {
+        case "timeline_editor_join_check":
+            guard let raw = args["time"] as? String, let time = try? RationalTime(parsing: raw) else {
+                throw badInput("Supply the output time of an existing join.")
+            }
+            let project = session.transcript.project
+            let pieces = try project.timelineOccurrences()
+            guard pieces.dropFirst().contains(where: { $0.output.from == time }) else {
+                throw badInput("Choose an interior cut boundary in sequence or assembly time.")
+            }
+            let revision = session.mcpRevision
+            let transcriptRevision = session.transcript.state.revision
+            let attachments = session.transcript.state.attachments
+            var evidence: [AnalysisObject] = []
+            var missingCoverage = attachments.isEmpty
+            for attachment in attachments {
+                let index = try await session.transcript.indexedTranscript(attachmentID: attachment.id, clocks: [.currentCut, .source])
+                try checkAccess()
+                guard session.mcpRevision == revision, session.transcript.state.revision == transcriptRevision else {
+                    throw MCPCommandError("stale_revision", "The timeline or transcript changed during the join check.")
+                }
+                missingCoverage = missingCoverage || index.gaps.contains {
+                    $0.range.from <= time && time <= $0.range.to && ![.silence, .still].contains($0.reason)
+                }
+                let words = index.readAll(space: .currentCut).filter { $0.range.from == time || $0.range.to == time }
+                for word in words where word.partial {
+                    guard word.precision == .word else { missingCoverage = true; continue }
+                    let outgoing = word.range.to == time
+                    guard let retained = word.sourceRange else { missingCoverage = true; continue }
+                    let sources = index.locate(wordID: word.wordID, space: .source).filter { $0.trackID == word.trackID }
+                    guard !sources.isEmpty else { missingCoverage = true; continue }
+                    let clipped = sources.contains { source in
+                        outgoing ? source.range.from < retained.to && retained.to < source.range.to
+                            : source.range.from < retained.from && retained.from < source.range.to
+                    }
+                    guard clipped else { continue }
+                    let continues = words.contains { other in
+                        guard other.wordID == word.wordID, other.trackID == word.trackID,
+                              let otherSource = other.sourceRange else { return false }
+                        return outgoing ? other.range.from == time && otherSource.from == retained.to
+                            : other.range.to == time && otherSource.to == retained.from
+                    }
+                    if !continues {
+                        evidence.append(["attachment_id": attachment.id, "word_id": word.wordID, "text": word.text,
+                                         "side": outgoing ? "outgoing" : "incoming"])
+                    }
+                }
+            }
+            return ["clock": project.timelineOutputClock.rawValue, "time": time.description, "revision": revision,
+                    "assessment": !evidence.isEmpty ? "clipped_word" : missingCoverage ? "unavailable" : "no_clipped_word",
+                    "clipped_words": evidence, "incomplete_coverage": missingCoverage]
         case "analysis_job_status_read", "analysis_job_cancel":
             let receipt = try mcpAnalysisJobs.lookup(args["job_id"] as? String, session: session)
             if tool == "analysis_job_cancel" { receipt.cancel() }
@@ -219,8 +278,8 @@ extension ProjectSessions {
                 return try page(multi.multicamPausePlan, args) { pause in
                     ["id": mcpPauseID(pause, revision: session.mcpPauseListingRevision), "occurrence": pause.id.occurrence, "clock": "group",
                      "range": span(pause.visible), "removal": pause.removal.map { span($0) as Any } ?? NSNull(),
-                     "protected": pause.isProtected, "retained_seconds": pause.retainedSeconds,
-                     "requested_retained_seconds": pause.requestedRetainedSeconds.map { $0 as Any } ?? NSNull()]
+                     "protected": pause.isProtected, "retained_seconds": rationalSeconds(pause.retainedSeconds),
+                     "requested_retained_seconds": pause.requestedRetainedSeconds.map(rationalSeconds) as Any? ?? NSNull()]
                 }
             }
             guard editor.pauseAnalysisReady else { throw unavailable("Complete the sequence silence scan first.") }
@@ -228,8 +287,8 @@ extension ProjectSessions {
                 ["id": mcpPauseID(pause, revision: session.mcpPauseListingRevision), "clock": "sequence",
                  "occurrence": pause.key.source.occurrence.uuidString, "range": span(pause.sequence),
                  "removal": pause.removal.map { span($0) as Any } ?? NSNull(), "protected": pause.isProtected,
-                 "retained_seconds": pause.retainedSeconds,
-                 "requested_retained_seconds": pause.requestedRetainedSeconds.map { $0 as Any } ?? NSNull()]
+                 "retained_seconds": rationalSeconds(pause.retainedSeconds),
+                 "requested_retained_seconds": pause.requestedRetainedSeconds.map(rationalSeconds) as Any? ?? NSNull()]
             }
         case "silence_editor_take_candidates_list":
             guard mc ? multi.canApplyPauses : editor.pauseAnalysisReady else { throw unavailable("Complete the silence scan first.") }
@@ -240,6 +299,9 @@ extension ProjectSessions {
             result["clock"] = mc ? "assembly" : "sequence"
             return result
         case "scenes_editor_boundaries_list":
+            guard args["source_id"] != nil || args["clip_id"] != nil else {
+                throw badInput("Supply source_id or clip_id.")
+            }
             let includeStale = args["include_stale"] as? Bool ?? false
             let issues = mc ? multi.mediaRefreshIssues : editor.mediaRefreshIssues
             func staleReason(_ id: String) -> String { issues[id] ?? "The recording changed after scene analysis." }
@@ -684,6 +746,6 @@ private func reviewPause(_ args: AnalysisObject, session: ProjectSession) throws
 private func pauseRetainedReceipt(_ durations: (retained: Double, requested: Double?)?) -> AnalysisObject {
     // Removing the review can merge or remove the old pause.
     guard let durations else { return ["review_open": false] }
-    return ["review_open": false, "retained_seconds": durations.retained,
-            "requested_retained_seconds": durations.requested.map { $0 as Any } ?? NSNull()]
+    return ["review_open": false, "retained_seconds": rationalSeconds(durations.retained),
+            "requested_retained_seconds": durations.requested.map(rationalSeconds) as Any? ?? NSNull()]
 }

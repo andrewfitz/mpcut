@@ -1,4 +1,7 @@
 import Foundation
+import CoreGraphics
+import CoreText
+import ImageIO
 import MPCutCore
 
 private enum ReviewPicture: Sendable {
@@ -47,10 +50,22 @@ private enum ReviewPicture: Sendable {
 struct ReviewFraming: Sendable {
     let edge: Int
     let region: CGRect?
+    let sheetEdge: Int
 
-    init(_ arguments: [String: Any]) throws {
+    init(_ arguments: [String: Any], sheetColumns: Int? = nil) throws {
         do {
-            edge = try JPEGReviewSize.edge(arguments["max_edge"].flatMap(mcpInteger))
+            let requestedEdge = try JPEGReviewSize.edge(arguments["max_edge"].flatMap(mcpInteger))
+            if let columns = sheetColumns {
+                sheetEdge = arguments["max_edge"] == nil ? JPEGReviewSize.edges.upperBound : requestedEdge
+                let tileEdge = try arguments["tile_max_edge"].map { try JPEGReviewSize.edge(mcpInteger($0)) }
+                edge = min(tileEdge ?? (arguments["max_edge"] == nil ? 320 : sheetEdge), sheetEdge / columns)
+            } else {
+                guard arguments["tile_max_edge"] == nil else {
+                    throw MCPCommandError("invalid_arguments", "Set contact_sheet to true to use tile_max_edge.")
+                }
+                sheetEdge = requestedEdge
+                edge = requestedEdge
+            }
             guard let fields = arguments["region"] as? [String: Any] else {
                 region = nil
                 return
@@ -172,6 +187,83 @@ extension ProjectSessions {
     private static let reviewBatchFrames = JPEGReviewSize.batchFrames
     private static let reviewBatchBytes = JPEGReviewSize.batchBytes
 
+    private static func contactSheet(_ rows: [[String: Any]], maxEdge: Int, columns: Int) throws -> (data: Data, width: Int, height: Int) {
+        let images: [CGImage] = try rows.map { row in
+            guard let encoded = row["jpeg"] as? String, let data = Data(base64Encoded: encoded),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+                throw MCPCommandError("invalid_result", "A review frame could not be decoded for the contact sheet.")
+            }
+            return image
+        }
+        let rowsCount = Int(ceil(Double(images.count) / Double(columns)))
+        // Every picture keeps its aspect ratio. The largest thumbnail dimensions set the grid.
+        let naturalWidth = images.map(\.width).max() ?? 1
+        let naturalHeight = images.map(\.height).max() ?? 1
+        let labelHeight = min(28, max(16, naturalWidth / 14))
+        var scale = min(1, Double(maxEdge) / Double(max(columns * naturalWidth, rowsCount * (naturalHeight + labelHeight))))
+        while true {
+            let tileWidth = max(1, Int(Double(naturalWidth) * scale))
+            let tileHeight = max(1, Int(Double(naturalHeight) * scale))
+            let captionHeight = max(1, Int(Double(labelHeight) * scale))
+            let rowHeight = tileHeight + captionHeight
+            let width = columns * tileWidth, height = rowsCount * rowHeight
+            guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                throw MCPCommandError("render_failed", "Could not allocate the contact sheet.")
+            }
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            for (index, image) in images.enumerated() {
+                let column = index % columns, row = index / columns
+                let scale = min(Double(tileWidth) / Double(image.width), Double(tileHeight) / Double(image.height))
+                let drawWidth = max(1, Int(Double(image.width) * scale)), drawHeight = max(1, Int(Double(image.height) * scale))
+                let x = column * tileWidth
+                let y = height - (row + 1) * rowHeight
+                let rect = CGRect(x: x + (tileWidth - drawWidth) / 2,
+                                  y: y + captionHeight + (tileHeight - drawHeight) / 2,
+                                  width: drawWidth, height: drawHeight)
+                context.draw(image, in: rect)
+                if let time = rows[index]["time"] as? String {
+                    drawReviewTime(time, in: CGRect(x: x, y: y, width: tileWidth, height: captionHeight), on: context)
+                }
+            }
+            guard let sheet = context.makeImage() else { throw MCPCommandError("render_failed", "Could not create the contact sheet.") }
+            let data = try JPEGReviewSize.encode { quality in
+                let bytes = NSMutableData()
+                guard let destination = CGImageDestinationCreateWithData(bytes, "public.jpeg" as CFString, 1, nil) else { return nil }
+                CGImageDestinationAddImage(destination, sheet, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+                return CGImageDestinationFinalize(destination) ? bytes as Data : nil
+            }
+            if data.count <= JPEGReviewSize.byteLimit { return (data, width, height) }
+            // High-detail sheets can exceed the single-image budget even at the lowest review quality.
+            guard max(tileWidth, tileHeight) > 1 else { throw MCPCommandError("response_too_large", "The contact sheet exceeds 1 MiB.") }
+            scale /= 2
+        }
+    }
+
+    private static func drawReviewTime(_ time: String, in box: CGRect, on context: CGContext) {
+        let font = CTFontCreateWithName("Menlo" as CFString, box.height * 0.68, nil)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .init(kCTFontAttributeName as String): font,
+            .init(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)
+        ]
+        let caption = (try? RationalTime(parsing: time)).map {
+            ($0.seconds < 0 ? "−" : "") + timelineTime(abs($0.seconds), milliseconds: true)
+        } ?? time
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: caption, attributes: attributes))
+        let textWidth = CTLineGetTypographicBounds(line, nil, nil, nil)
+        let inset = min(5, box.width * 0.04)
+        let fit = min(1, (box.width - 2 * inset) / max(1, textWidth))
+        context.saveGState()
+        context.clip(to: box)
+        context.textMatrix = CGAffineTransform(scaleX: fit, y: fit)
+        context.textPosition = CGPoint(x: box.minX + inset, y: box.minY + box.height * 0.23)
+        CTLineDraw(line, context)
+        context.restoreGState()
+    }
+
     func mcpReviewFrame(arguments: [String: Any], session: ProjectSession,
                         checkAccess: @escaping @MainActor () throws -> Void) async throws -> [String: Any] {
         try checkAccess()
@@ -210,7 +302,12 @@ extension ProjectSessions {
         guard (requests[0] == nil) == (space == nil) else {
             throw MCPCommandError("invalid_arguments", "Supply time or times with space, or omit them all for the playhead.")
         }
-        let framing = try ReviewFraming(arguments)
+        let wantsSheet = arguments["contact_sheet"] as? Bool == true
+        if wantsSheet, list == nil || requests.count < 2 {
+            throw MCPCommandError("invalid_arguments", "contact_sheet requires multiple times.")
+        }
+        let columns = wantsSheet ? Int(ceil(sqrt(Double(requests.count)))) : 1
+        let framing = try ReviewFraming(arguments, sheetColumns: wantsSheet ? columns : nil)
         guard ReviewDecoders.active < 2 else { throw MCPCommandError("busy", "Two review requests are decoding. Retry when one finishes.") }
         ReviewDecoders.active += 1
         defer { ReviewDecoders.active -= 1 }
@@ -218,6 +315,7 @@ extension ProjectSessions {
         let handle = session.mcpHandle
         let budget = Self.reviewBatchBytes
         @Sendable func charge(_ bytes: Int, to total: inout Int) throws {
+            guard !wantsSheet else { return }
             total += bytes
             guard total <= budget else {
                 throw MCPCommandError("response_too_large", "These frames exceed 2 MiB together. Request fewer times or a smaller max_edge.")
@@ -294,6 +392,14 @@ extension ProjectSessions {
                 return row
             }
         }
+        if wantsSheet {
+            let sheet = try Self.contactSheet(rows, maxEdge: framing.sheetEdge, columns: columns)
+            return ["view": view, "jpeg": sheet.data.base64EncodedString(),
+                    "contact_sheet": true,
+                    "width": sheet.width, "height": sheet.height, "frames": rows.map { row in
+                        row.filter { $0.key != "jpeg" }
+                    }]
+        }
         guard list != nil else {
             rows[0]["view"] = view
             return rows[0]
@@ -334,7 +440,9 @@ extension ProjectSessions {
                                   time: time, group: time.adding(source.offset), source: source.id, file: media.url.path)
     }
 
-    private static let offSequence = "Choose a position on the open sequence. Material the edit no longer uses has no sequence time: read it with space \"source\" and its source_id or file."
+    private static func offSequence(duration: RationalTime) -> String {
+        "Choose a sequence position from 0 through \(duration.description). Material the edit no longer uses has no sequence time: read it with space \"source\" and its source_id or file."
+    }
 
     private func sequenceReview(_ editor: EditorModel, time: RationalTime?, space: String?,
                                 sourceOnly: Bool = false, plans: inout ReviewPlans) throws -> ReviewPosition {
@@ -344,7 +452,7 @@ extension ProjectSessions {
             plans.stills = plan
             let at = time ?? editor.stillReviewTime(in: plan)
             guard space == nil || space == "sequence", let index = plan.pictureIndex(at: at) else {
-                throw MCPCommandError("invalid_target", Self.offSequence)
+                throw MCPCommandError("invalid_target", Self.offSequence(duration: plan.duration))
             }
             let span = plan.spans[index]
             if !sourceOnly, let placement = span.placementID {
@@ -374,7 +482,7 @@ extension ProjectSessions {
         }
         if let time {
             guard space == "sequence", time >= .zero, time <= editor.mcpDuration, !editor.mcpClipIDs.isEmpty else {
-                throw MCPCommandError("invalid_target", Self.offSequence)
+                throw MCPCommandError("invalid_target", Self.offSequence(duration: editor.mcpDuration))
             }
             let end = time == editor.mcpDuration
             let i = end ? editor.mcpClipIDs.count - 1 : editor.mcpSequenceOffsets.lowerBound { $0 > time } - 1
@@ -447,7 +555,7 @@ extension ProjectSessions {
         var occurrence: String?
         if clock == "group", let time {
             guard project.range.contains(time), let selected = project.selection(at: time) else {
-                throw MCPCommandError("invalid_target", "Choose a time within the multicam group.")
+                throw MCPCommandError("invalid_target", "Choose a group time from \(project.range.from.description) through \(project.range.to.description).")
             }
             group = time
             clockTime = time
@@ -468,7 +576,7 @@ extension ProjectSessions {
             let atEnd = at == plan.duration
             let index = plan.intervals.lowerBound { $0.output.to > at } - (atEnd ? 1 : 0)
             guard plan.intervals.indices.contains(index), plan.intervals[index].output.from <= at else {
-                throw MCPCommandError("no_frame", "No active camera at this time.")
+                throw MCPCommandError("no_frame", "No active camera covers this assembly time. Valid range is 0 through \(plan.duration.description).")
             }
             let interval = plan.intervals[index]
             group = try interval.group.from.adding(at.subtracting(interval.output.from))

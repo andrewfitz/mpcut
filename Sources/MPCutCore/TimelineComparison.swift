@@ -7,7 +7,16 @@ public struct TimelineComparison: Codable, Equatable, Sendable {
         public let before: TimelineOccurrence?
         public let after: TimelineOccurrence?
         public let fields: [String]
-        public var id: String { "\(before.map { String($0.index) } ?? "-")/\(after.map { String($0.index) } ?? "-")" }
+        /// SwiftUI can still use this as a row identity after a reorder. Prefer
+        /// the authored document identity so callers can join a comparison row
+        /// to the live timeline without treating an array index as a clip ID.
+        public var id: String {
+            if let authored = after?.documentID ?? before?.documentID { return authored }
+            if let range = after?.input ?? before?.input {
+                return "group:\(range.from.description)-\(range.to.description)"
+            }
+            return "\(kind.rawValue):\(before.map { String($0.index) } ?? "-")/\(after.map { String($0.index) } ?? "-")"
+        }
     }
 
     public let beforeClock: TimelineClock

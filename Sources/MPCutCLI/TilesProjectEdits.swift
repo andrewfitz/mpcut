@@ -129,7 +129,7 @@ extension TilesCLI {
                 whole = multi.range
             }
         }
-        if let source = try input.value("source_id", as: String.self) {
+        if let source = canonicalTileSourceID(try input.value("source_id", as: String.self), in: project) {
             guard let clipID, project.sequenceClips?.contains(where: { $0.id == clipID && $0.file == source }) == true else {
                 throw CLIError("unknown_source", "The selected layout scope does not use the requested source ID.")
             }
@@ -157,7 +157,7 @@ extension TilesCLI {
     private func listTileLayouts(_ input: ParticipantRequest, document: URL, json: Bool) throws {
         let project = try CutProject.load(from: document)
         let clipID = try input.value("clip_id", as: String.self)
-        let source = try input.value("source_id", as: String.self)
+        let source = canonicalTileSourceID(try input.value("source_id", as: String.self), in: project)
         let available = project.tileLayoutListings
         if case .multicam = project {
             guard clipID == nil, source == nil else {
@@ -200,7 +200,7 @@ extension TilesCLI {
         let supplied = try input.fields["analysis_file"].map { _ in try input.analysis(cancelled: cancelled) }
         func sourceForReview(in project: CutProject) throws -> String {
             if supplied != nil { return try sourceID(in: project, request: input) }
-            return try project.pendingTileSourceID(input.value("source_id", as: String.self))
+            return try project.pendingTileSourceID(canonicalTileSourceID(input.value("source_id", as: String.self), in: project))
         }
         if let token {
             let receipt = try mutateProject(input, document: document, action: "Reconcile Tiles", interruption: interruption) {

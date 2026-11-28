@@ -2,7 +2,7 @@
 
 This reference describes the inputs advertised by the bundled stdio helper. The connected host can retrieve the complete JSON Schemas through `tools/list`. Live tool calls use the running app and its local-control setting. The `--files-only` helper exposes saved-file tools through a private CLI worker. Results bound to a live project carry the `project_handle` and the current or applied revision. Starting a saved-file job returns a receipt with a `job_id`. Inspect `isError` first. MPCut domain errors carry a code and message in `structuredContent`. Invalid requests can also return an MCP protocol or SDK validation error. [Setup, clocks, history and recovery](MCP-AGENT-GUIDE.md)
 
-**325 tools.**
+**331 tools.**
 
 ## Live analysis
 
@@ -16,7 +16,7 @@ Returns an analysis job receipt. Poll `analysis_job_status_read` for terminal st
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `analysis_editor_state_read`
 
@@ -62,7 +62,7 @@ Returns applied status and the current revision. Inspect `analysis_editor_state_
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `enabled` | required | boolean |  |
 
 ### `project_editor_media_refresh`
@@ -75,12 +75,12 @@ Returns an analysis job receipt. Poll `analysis_job_status_read` for per-source 
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `deep` | optional | boolean | Verify stream content even when the file stamp is unchanged. |
 
 ### `scenes_editor_boundaries_list`
 
-Read exact source-relative scene boundaries and recurring views for a source or a sequence clip.
+Read exact source-relative scene boundaries and recurring views for a source or a sequence clip. Supply exactly one of source_id and clip_id.
 
 Returns `items`, `offset` and `total`. Each item pairs source-clock scene boundaries with its view ID and label. View IDs for a range-local scan belong to that report. Archived results include `stale`, `stale_reason` and their original `source_stamp`.
 
@@ -93,25 +93,6 @@ Returns `items`, `offset` and `total`. Each item pairs source-clock scene bounda
 | `clip_id` | optional | string, format `uuid` | Sequence occurrence ID. Read the report that covers the clip’s current source interval. |
 | `include_stale` | optional | boolean | Prefer the archived report from a prior source generation when available. Archived rows carry their stale reason and original source stamp. |
 
-Additional schema rules
-
-```json
-{
-  "oneOf": [
-    {
-      "required": [
-        "source_id"
-      ]
-    },
-    {
-      "required": [
-        "clip_id"
-      ]
-    }
-  ]
-}
-```
-
 ### `scenes_editor_scan`
 
 Scan scenes in the open editor. Select the whole project or a source using scope and target.
@@ -122,7 +103,7 @@ Returns an analysis receipt with `job_id`, `kind`, `input_revision` and `status`
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `scope` | optional | `all` / `selected` | Scene scope. All scans every referenced recording. Selected scans a sequence clip’s source interval or a multicam recording. |
 | `target` | optional | string, minimum length `1` | Clip UUID from project_editor_state_read or camera ID from multicam_state_read. Applies to selected scope and defaults to the current editor selection. |
 | `policy` | optional | `reuse` / `resume` / `restart` | Reuse returns current results or resumes unfinished analysis. Resume prefers a saved replacement attempt. Restart begins a replacement identified by operation_id. |
@@ -137,7 +118,7 @@ Returns `status: idle` or `status: cancel_requested` for the selected scan famil
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `scenes_view_rename`
 
@@ -149,7 +130,7 @@ Returns applied status and the current revision. Inspect `analysis_editor_state_
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `source_id` | required | string |  |
 | `report_id` | required | string, pattern `^[a-f0-9]{64}$` | Report ID returned by scenes_editor_boundaries_list with source_id. |
 | `view` | required | integer, minimum `1` |  |
@@ -169,7 +150,7 @@ Seek, preview, protect or unprotect a pause by its silence_editor_pauses_list ID
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `pause` | optional | string |  |
 | `action` | required | `seek` / `preview` / `protect` / `unprotect` / `set_retained` / `reset_retained` / `next_cut` / `keep_and_advance` / `done` |  |
 | `retained_seconds` | optional | number, minimum `0` |  |
@@ -196,7 +177,7 @@ Shorten the reviewed pauses on the open timeline, respecting protection and reta
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `silence_editor_scan`
 
@@ -208,7 +189,7 @@ Returns an analysis receipt with `job_id`, `kind`, `input_revision` and `status`
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `silence_editor_scan_cancel`
 
@@ -220,7 +201,7 @@ Returns `status: idle` or `status: cancel_requested` for the selected scan famil
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `silence_editor_take_boundary_edit`
 
@@ -232,7 +213,7 @@ Returns the updated take candidate count. Read the candidates again before queue
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `add` / `remove` |  |
 | `position` | required | string | Exact sequence or assembly time as rational seconds or timecode. |
 
@@ -258,7 +239,7 @@ Add the audible ranges between reviewed pauses to the native export queue.
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `silence_editor_threshold_set`
 
@@ -270,7 +251,7 @@ Returns applied status and the current revision. Inspect `analysis_editor_state_
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `source_id` | optional | string |  |
 | `silence_threshold_db` | required | number or null, minimum `-120`, maximum `0` |  |
 
@@ -284,7 +265,7 @@ Returns applied status and the current revision. Inspect `analysis_editor_state_
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `track_ordinal` | required | integer, minimum `0` |  |
 
 ### `silence_threshold_calibrate_from_marks`
@@ -297,7 +278,18 @@ Returns applied status and the current revision. Inspect `analysis_editor_state_
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
+
+### `timeline_editor_join_check`
+
+Check the outgoing and incoming transcript word boundaries at an existing cut. Supply the sequence or assembly output time. Returns unavailable when transcript coverage is missing.
+
+Reports the output time, clock, transcript coverage and any clipped words on the incoming or outgoing side. The check leaves playback and history untouched.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string |  |
+| `time` | required | string | Exact output-clock position of the join in rational seconds. |
 
 ### `timeline_editor_join_preview`
 
@@ -309,7 +301,7 @@ Returns the join’s exact `position`, `clock` and `review_open`. Target an inco
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string |  |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `before_clip_id` | optional | string | Sequence timeline item ID immediately after the join. |
 | `before_occurrence` | optional | integer, minimum `1` | Zero-based multicam assembly index immediately after the join. |
 | `switch_time` | optional | string | Exact group time of a saved multicam switch. |
@@ -354,7 +346,7 @@ Returns a file job receipt. The completed result reports `cleared`, `cleared_sou
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
 | `folder` | required | string, pattern `^/` | Absolute path to the folder to search recursively. |
 | `project_path` | optional | string, pattern `^/` | Optional saved project whose media and history are protected. |
 | `location` | optional | `media` / `project` / `disk` | Limit results to this cache location. |
@@ -369,7 +361,7 @@ Returns a file job receipt. The completed result lists scoped copies with `path`
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
 | `folder` | required | string, pattern `^/` | Absolute path to the folder to search recursively. |
 | `project_path` | optional | string, pattern `^/` | Optional saved project whose media and history are protected. |
 | `location` | optional | `media` / `project` / `disk` | Limit results to this cache location. |
@@ -382,7 +374,7 @@ Returns a file job receipt. The completed result reports `mode`, the configured 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
 
 ### `analysis_file_cache_settings_set`
 
@@ -392,7 +384,7 @@ Returns a file job receipt. The completed result reports `mode`, the configured 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry identical arguments. |
 | `mode` | required | `media` / `project` / `disk` |  |
 | `folder` | optional | string, pattern `^/` | Optional writable shared folder when selecting disk mode. Omit it to retain the configured folder. |
 
@@ -425,7 +417,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Optional absolute path to a saved project for project-folder cache lookup and storage. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
@@ -444,7 +436,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Optional absolute path to a saved project for project-folder cache lookup and storage. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
@@ -458,7 +450,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `topic` | optional | string, minimum length `1` | Canonical CLI help topic, such as silence plan or transcript words search. Omit to list commands. |
 
@@ -470,7 +462,7 @@ Returns a file job receipt. The completed result reports the CLI `version`, Mach
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 
 ### `export_file_clips_join`
@@ -481,7 +473,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `space_clips` | optional | string, minimum length `1` | Set gaps between picture items for this render. Use source for source timing or a nonnegative gap duration in exact rational seconds. Applies to project timelines and ordered ranges from picture files. Saved project documents are preserved. |
 | `edit` | optional | object |  |
@@ -563,7 +555,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `project_data` | optional | object | Inline .cut document. Use absolute media paths, or set working_directory for relative assets. |
@@ -632,7 +624,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
 | `output` | required | string, pattern `^/` | Absolute destination path. Existing media outputs are protected. |
@@ -683,7 +675,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `output_directory` | optional | string, pattern `^/` | Absolute path to an existing output directory. Each rendered file needs a new name. |
@@ -751,7 +743,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `space_clips` | optional | string, minimum length `1` | Set gaps between picture items for this render. Use source for source timing or a nonnegative gap duration in exact rational seconds. Applies to project timelines and ordered ranges from picture files. Saved project documents are preserved. |
 | `edit` | optional | object | Supply replace_audio for the full edit or for one or more file clips. |
@@ -862,7 +854,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
 | `detail` | optional | `metadata` / `frames` / `keyframes` / `audio_packets` |  |
@@ -881,7 +873,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
 | `output` | required | string, pattern `^/` | Absolute destination path. Existing media outputs are protected. |
@@ -897,7 +889,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `request` | required | object |  |
 | `request.out_project` | required | string, pattern `^/` |  |
@@ -968,7 +960,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `request` | required | object |  |
 | `request.out_project` | required | string, pattern `^/` |  |
@@ -1034,7 +1026,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `project_data` | optional | object | Inline .cut document. Use absolute media paths, or set working_directory for relative assets. |
@@ -1071,7 +1063,7 @@ Returns a file job receipt. The completed result includes `media` rows with the 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `deep` | optional | boolean | Verify stream content even when the file stamp is unchanged. |
@@ -1085,7 +1077,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `project_data` | optional | object | Inline .cut document. Use absolute media paths, or set working_directory for relative assets. |
@@ -1186,7 +1178,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `project_data` | optional | object | Inline .cut document. Use absolute media paths, or set working_directory for relative assets. |
@@ -1287,7 +1279,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
@@ -1348,7 +1340,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `report` | optional | object | Existing native CLI JSON report; retain its file, source stamp, and indices. |
@@ -1400,7 +1392,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `no_sidecar` | optional | boolean |  |
@@ -1443,7 +1435,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string, pattern `^/` | Absolute path to the saved project. |
 | `out_project` | required | string, pattern `^/` | Absolute path to a new .cut file. |
 | `no_sidecar` | optional | boolean |  |
@@ -1460,7 +1452,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
@@ -1571,7 +1563,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string, pattern `^/` | Absolute path to the saved project. |
 | `out_project` | required | string, pattern `^/` | Absolute path to a new .cut file. |
 | `no_sidecar` | optional | boolean |  |
@@ -1588,7 +1580,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
@@ -1700,7 +1692,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string, pattern `^/` | Absolute path to the saved project. |
 | `out_project` | required | string, pattern `^/` | Absolute path to a new .cut file. |
 | `no_sidecar` | optional | boolean |  |
@@ -1716,7 +1708,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | optional | string, pattern `^/` | Absolute path to the source file. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
@@ -1770,7 +1762,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. Unsaved GUI changes are excluded. |
 | `silence_threshold_db` | optional | number, minimum `-120`, maximum `0` |  |
@@ -1792,7 +1784,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `asset` | required | string |  |
 | `image` | required | string |  |
@@ -1831,7 +1823,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `image` | optional | string |  |
 | `asset` | optional | string |  |
@@ -1894,7 +1886,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `image` | optional | string |  |
 | `asset` | optional | string |  |
@@ -1974,7 +1966,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `placement` | required | string |  |
 | `project_path` | required | string |  |
@@ -2012,7 +2004,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `placement` | required | string |  |
 | `asset` | optional | string |  |
@@ -2068,7 +2060,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `placement` | optional | string |  |
 | `project_path` | required | string |  |
@@ -2081,7 +2073,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `out_project` | required | string |  |
 | `image` | optional | string |  |
@@ -2164,7 +2156,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `out_project` | optional | string |  |
 | `project_path` | required | string, pattern `^/` |  |
@@ -2202,7 +2194,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `out_project` | optional | string |  |
 | `project_path` | required | string, pattern `^/` |  |
@@ -2235,7 +2227,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `out_project` | optional | string |  |
 | `project_path` | required | string, pattern `^/` |  |
@@ -2268,7 +2260,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `source_timing` | optional | boolean |  |
 | `background` | optional | string |  |
@@ -2331,7 +2323,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `clock` | required | string |  |
 | `at` | required | string |  |
@@ -2390,7 +2382,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, pattern `^/` | Existing base directory for relative paths embedded in reports or project documents. |
 | `file` | required | string, pattern `^/` | Absolute path to the source file. |
 | `audio_stream_index` | optional | integer, minimum `0` | Zero-based absolute stream index of the audio to analyze. |
@@ -2409,7 +2401,7 @@ Returns a file job receipt. Poll `file_job_status_read` to check completion, the
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. Reuse for identical retries. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. Reuse for identical retries. |
 | `file` | optional | string, pattern `^/` | Absolute path to source video. Reads the source clock. |
 | `project_path` | optional | string, pattern `^/` | Absolute path to a saved project. |
 | `at` | optional | string, minimum length `1` | Time in seconds, timecode, or exact rational seconds such as 1001/30000. |
@@ -2507,7 +2499,7 @@ Returns a file job receipt. The completed result reports the published `out_proj
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `out_project` | optional | string, pattern `^/` | Write a new project at this path. |
@@ -2546,7 +2538,7 @@ Returns a file job receipt. Poll `file_job_status_read` for `sources` containing
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `include_history` | optional | boolean | Include media used only by retained undo or redo states. Defaults to false. |
 
@@ -2559,7 +2551,7 @@ Returns a file job receipt. A search reports candidate rows in `sources`. With `
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `folder` | required | string, pattern `^/` | Absolute path to the folder to search, including its subdirectories. |
 | `include_history` | optional | boolean | Include media used only by retained undo or redo states. Defaults to false. |
@@ -2653,7 +2645,7 @@ Returns a file job receipt. Poll `file_job_status_read` for `sources` containing
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `from` | optional | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `to` | optional | string, pattern `^/` | Absolute path to the candidate media file. |
@@ -2795,7 +2787,7 @@ Returns a file job receipt. Poll `file_job_status_read` for the ripple `report`.
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `with` | required | string, pattern `^/` | Absolute path to the candidate media file. |
@@ -2902,7 +2894,7 @@ Returns a file job receipt. The completed result reports the published `out_proj
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` | Absolute path to a saved project. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` | Existing working directory for the CLI job. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `out_project` | optional | string, pattern `^/` | Write a new project at this path. |
@@ -2942,7 +2934,7 @@ Returns a file job receipt. Poll `file_job_status_read` for changed project fiel
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `before_project_path` | optional | string | Absolute path to the earlier saved .cut. |
 | `project_path` | required | string | Absolute path to the later saved .cut. |
 | `history_index` | optional | integer, minimum `0` | Zero-based index from oldest retained state through newest. The number of undo steps is the current cursor. |
@@ -2974,7 +2966,7 @@ Returns a file job receipt. The completed result reports the published `out_proj
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it to retry an identical request. |
 | `project_path` | required | string, pattern `^/` | Absolute path to the saved .cut project. |
 | `history_index` | required | integer, minimum `0` | Zero-based index from oldest retained state through newest. The number of undo steps is the current cursor. |
 | `out_project` | required | string, pattern `^/` | Absolute path for the new .cut copy. |
@@ -2987,7 +2979,7 @@ Returns a file job receipt. Poll `file_job_status_read` for the exact group inte
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string | Absolute path to the saved multicam .cut. |
 | `angle_id` | required | string, minimum length `1` | Camera angle ID for the proposed switch. |
 | `group_time` | required | string | Exact proposed group time in rational seconds. |
@@ -3000,7 +2992,7 @@ Returns a file job receipt. Poll `file_job_status_read` for timestamp evidence, 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string | Absolute path to the saved multicam .cut. |
 | `source_id` | optional | string, minimum length `1` | Analyze one recording other than the reference. Defaults to all other recordings. |
 | `reference_source_id` | optional | string, minimum length `1` | Choose a recording on the reference camera for group sync, or any camera recording for replacement sync. |
@@ -3105,7 +3097,7 @@ Returns a file job receipt. The completed output is the expanded saved document,
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it to retry an identical request. |
 | `project_path` | required | string, pattern `^/` | Absolute path to the saved .cut project. |
 
 ### `timeline_file_range_map`
@@ -3116,7 +3108,7 @@ Returns a file job receipt. Poll `file_job_status_read` for the saved project’
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `project_path` | required | string | Absolute path to the saved .cut project. |
 | `space` | required | `source` / `sequence` / `group` / `assembly` |  |
 | `from` | required | string | Inclusive rational time in the selected clock. |
@@ -3156,7 +3148,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live handle returned by project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `source_order` | optional | array of string, minimum length `1` |  |
 | `names` | optional | object with values of type string |  |
 | `audio_streams` | optional | object with values of type integer, minimum `0` or null |  |
@@ -3176,7 +3168,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live handle returned by project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `multicam_setup_read`
 
@@ -3215,7 +3207,7 @@ Returns current preference values. Changes apply app-wide. Lowering the history 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `key` | required | `media_auto_refresh_enabled` / `analysis_sidecar_reuse_enabled` / `history_max_steps` / `timeline_source_time_ticks_enabled` / `timeline_snap_target` / `timeline_large_previews_enabled` / `playback_preview_volume_fraction` / `playback_preview_muted` / `playback_scrub_audio_enabled` / `export_movie_default_mode` / `export_jpeg_default_preset` / `export_tier_downgrade_warning_enabled` / `silence_min_pause_seconds` / `silence_max_blip_seconds` / `silence_padding_per_side_seconds` / `open_multiple_recordings_default_action` / `recent_files_max_count` / `draft_recovery_prompt_enabled` / `scene_rescan_confirmation_enabled` / `project_export_completion_message_enabled` / `timeline_cut_sections_default_enabled` / `workspace_full_height_sidebar_enabled` / `multicam_track_label_width_points` / `still_placement_default_duration_seconds` / `gap_default_duration_seconds` / `gap_default_color` / `still_timeline_default_width_pixels` / `still_timeline_default_height_pixels` / `still_timeline_default_frame_rate` / `still_timeline_default_codec` / `timeline_time_display` / `playback_default_speed` / `playback_cut_preview_preroll_seconds` / `playback_cut_preview_postroll_seconds` / `playback_viewer_force_sdr_enabled` / `playback_monitor_force_sdr_enabled` / `playback_monitor_clean_feed_enabled` / `playback_monitor_placement` / `analysis_scene_auto_scan_enabled` / `analysis_silence_auto_scan_enabled` / `tiles_scan_default_layout` / `tiles_scan_default_grid_columns` / `tiles_scan_default_grid_rows` / `tiles_scan_default_detail` / `tiles_dialogue_default_min_hold_seconds` / `tiles_dialogue_default_overlap_policy` / `tiles_dialogue_default_offscreen_policy` / `transcript_default_engine` / `transcript_default_speaker_identification_enabled` / `transcript_default_model_download_enabled` / `transcript_follow_playback_default_enabled` / `transcript_reader_text_size_points` / `transcript_edit_default_boundary_policy` / `transcript_tighten_default_retained_pause_seconds` / `transcript_default_filler_terms` / `transcript_export_default_format` / `transcript_caption_max_line_characters` / `transcript_caption_max_lines` / `transcript_caption_max_cue_seconds` / `transcript_caption_speaker_labels_enabled` / `export_reencode_default_codec` / `export_reencode_default_quality` / `export_prores_default_quality` / `export_reencode_default_container` / `export_multicam_default_audio_layout` / `export_result_json_default_enabled` / `resolve_send_open_timeline_default_enabled` / `export_start_folder_mode` / `export_finished_reveal_enabled` / `export_finished_notification_enabled` / `export_finished_sound_enabled` |  |
 | `value` | required | boolean or string or number | The type, unit, range and special values of each key are in its conditional schema. Enum values match preferences_read. |
 
@@ -3307,6 +3299,7 @@ Additional schema rules
           "value": {
             "enum": [
               "off",
+              "playhead",
               "keyframes",
               "scenes",
               "silence"
@@ -3987,7 +3980,7 @@ Additional schema rules
               "camera_multiview",
               "even_grid"
             ],
-            "description": "Find Tiles layout for a recording with no saved layout. A build without automatic layout detection uses even_grid. Factory video_call."
+            "description": "Find Tiles layout for a recording with no saved layout. A recording without automatic layout detection uses even_grid. Factory video_call."
           }
         }
       }
@@ -4580,7 +4573,7 @@ Close this window. Specify what to do with unsaved edits; save requires a .cut p
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live handle returned by project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `changes` | optional | `save` / `discard` / `cancel` |  |
 | `project_path` | optional | string, minimum length `1`, pattern `^/` | Absolute local filesystem path. |
 | `replace_existing` | optional | boolean |  |
@@ -4593,7 +4586,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `kind` | optional | `sequence` / `multicam` |  |
 | `paths` | optional | array of string, minimum length `1`, pattern `^/`, minimum items `1`, maximum items `512` |  |
 
@@ -4605,14 +4598,14 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `draft_path` | required | string, minimum length `1`, pattern `^/` | Absolute local filesystem path. |
 
 ### `project_drafts_list`
 
 List unlocked untitled project recovery files and last-modified times.
 
-Each entry in `drafts[]` contains its recoverable `draft_path` and modification time.
+An available listing returns `available: true`. Each entry in `drafts[]` contains its recoverable `draft_path` and modification time. `warnings` may describe limited access to older drafts.
 
 Pass an empty arguments object.
 
@@ -4626,7 +4619,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live handle returned by project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `paths` | required | array of string, minimum length `1`, pattern `^/`, minimum items `1`, maximum items `512` |  |
 | `index` | optional | integer, minimum `0` |  |
 
@@ -4638,7 +4631,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `project_path` | required | string, minimum length `1`, pattern `^/` | Absolute local filesystem path. |
 
 ### `project_operation_cancel`
@@ -4651,7 +4644,7 @@ Cancel the exact native worker returned by project_operations_list. Supply its s
 | --- | --- | --- | --- |
 | `project_handle` | optional | string, minimum length `1` | Target live window. Omit for app-wide project conversion. |
 | `native_operation_id` | required | string, format `uuid` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` |  |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `project_operations_list`
 
@@ -4673,7 +4666,7 @@ Returns `project_handle`, `revision`, `kind`, `dirty`, `project_path`, `setup_pe
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live handle returned by project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique operation ID for identical retries. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `project_path` | optional | string, minimum length `1`, pattern `^/` | Absolute local filesystem path. |
 | `replace_existing` | optional | boolean |  |
 
@@ -4726,7 +4719,7 @@ Returns `changed` and the current `revision`. The change applies across retained
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision from the editor state or the candidate receipt. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for this request. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for this request. Reuse it to retry an identical request. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 
 ### `project_editor_media_list`
@@ -4753,7 +4746,7 @@ Returns an analysis receipt for `analysis_job_status_read`. With `apply_matches`
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision from the editor state or the candidate receipt. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for this request. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for this request. Reuse it to retry an identical request. |
 | `folder` | required | string, pattern `^/` | Absolute path to the folder to search, including its subdirectories. |
 | `include_history` | optional | boolean | Include media used only by retained undo or redo states. Defaults to false. |
 | `apply_matches` | optional | boolean | Apply unique verified or matched candidates. Defaults to false. |
@@ -4768,7 +4761,7 @@ Returns `applied` old paths, `failures` keyed by old path and whether the projec
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision from the editor state or the candidate receipt. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for this request. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for this request. Reuse it to retry an identical request. |
 | `from` | optional | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `to` | optional | string, pattern `^/` | Absolute path to the candidate media file. |
 | `mappings` | optional | array of object, minimum items `1`, maximum items `256` | Explicit old-to-new path mappings. |
@@ -4895,7 +4888,7 @@ Returns the ripple `report` with warnings, blockers, affected uses and before an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision from the editor state or the candidate receipt. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for this request. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for this request. Reuse it to retry an identical request. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 | `with` | required | string, pattern `^/` | Absolute path to the candidate media file. |
 | `conform` | optional | `trim` / `keep` | Trim overlapping ranges to the new end, or keep affected ranges offline. Defaults to trim. |
@@ -4950,7 +4943,7 @@ Returns `changed` and the current `revision`. The change applies across retained
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision from the editor state or the candidate receipt. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for this request. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for this request. Reuse it to retry an identical request. |
 | `source` | required | string, minimum length `1` | Path returned by the project media list, or an absolute source path. |
 
 ## Multicam
@@ -4975,7 +4968,7 @@ Reports `revision`, `changed` and `history_retained`. `trim_edge` and `preview_t
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `append` / `trim` / `move` / `remove` / `split_selection` / `subtract_selection` / `trim_edge` / `preview_trim` / `apply_edge_suggestion` / `angle_set` / `angle_clear` |  |
 | `occurrence` | optional | integer | Zero-based assembly occurrence. |
 | `before` | optional | integer | Zero-based insertion slot before removal, from 0 through count. |
@@ -4996,7 +4989,7 @@ Take a camera by angle ID or displayed number at an explicit group time with nat
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `angle_id` | optional | string | Stable camera source ID from the live project. |
 | `camera_number` | optional | integer, minimum `1` | One-based displayed camera number from the current revision. |
 | `occurrence` | optional | integer, minimum `0` | Optional source-backed assembly occurrence from the current revision. |
@@ -5035,7 +5028,7 @@ Reports the actual `group_to`, `revision`, `changed` and `history_retained`. A c
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `set_end` / `extend` |  |
 | `time` | optional | string | Exact rational seconds on the multicam group clock. |
 
@@ -5072,7 +5065,7 @@ Reports `revision`, `changed` and `history_retained`. A committed edit reports i
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `mode` | required | `fixed` / `follow` / `none` / `replace` / `mix` |  |
 | `source_id` | optional | string | Stable ID of a camera or separate audio source. |
 | `audio_stream_index` | optional | integer | Absolute audio stream index in the indicated source. |
@@ -5383,7 +5376,7 @@ Reports `revision`, `changed` and `history_retained`. Nudge reports `group_time`
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `rename` / `offset` / `nudge` / `move` / `microphone` / `relink` / `add_recording` |  |
 | `source_id` | optional | string | Stable recording ID. Required except for add_recording. |
 | `angle_id` | optional | string | Camera angle ID for add_recording. |
@@ -5428,7 +5421,7 @@ Reports `revision`, `changed` and `history_retained`. A committed edit reports i
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `move` / `apply_suggestion` / `delete` / `angle` / `audio` / `default_audio` |  |
 | `time` | required | string | Exact rational seconds on the multicam group clock. |
 | `to` | optional | string | Exact rational seconds on the multicam group clock. |
@@ -5446,7 +5439,7 @@ Returns the revision, edit action, change status and history retention after app
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `set` / `remove` |  |
 | `id` | required | string, minimum length `1` |  |
 | `original` | optional | object |  |
@@ -5599,7 +5592,7 @@ Returns the revision, sync evidence for the selected camera and incoming streams
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Live project handle returned by project_windows_list. |
 | `expected_revision` | required | integer | Revision from project_editor_state_read. |
-| `operation_id` | required | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `original` | required | object |  |
 | `original.source_id` | required | string, minimum length `1` |  |
 | `original.audio_stream_index` | optional | integer, minimum `0` |  |
@@ -5698,7 +5691,7 @@ Returns the updated project revision after setting or clearing the transcript sp
 | --- | --- | --- | --- |
 | `project_handle` | required | string |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | optional | string | Unique operation ID for this edit. Retry the same request with the same ID. |
+| `operation_id` | optional | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `set` / `clear` |  |
 | `attachment_id` | required | string, minimum length `1` |  |
 | `speaker_id` | required | string, minimum length `1` |  |
@@ -5726,7 +5719,7 @@ Returns `output.settings` with canvas, audio and unresolved privacy policy, plus
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier. Repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `width` | optional | integer, minimum `2`, maximum `8192` | Canvas width in pixels. Use an even value. |
 | `height` | optional | integer, minimum `2`, maximum `8192` | Canvas height in pixels. Use an even value. |
 | `frame_rate` | optional | string, minimum length `1` | Frames per second, for example 25 or 30000/1001. |
@@ -5744,7 +5737,7 @@ Returns a file job receipt. The completed result includes `output.settings`, `ou
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` |  |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` |  |
 
 ### `project_file_output_set`
@@ -5756,7 +5749,7 @@ Returns a file job receipt. The completed result includes `output.settings`, `ou
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_path` | required | string, pattern `^/` |  |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for a distinct file job. Reuse it to retry an identical request. |
 | `working_directory` | optional | string, pattern `^/` |  |
 | `width` | optional | integer, minimum `2`, maximum `8192` | Canvas width in pixels. Use an even value. |
 | `height` | optional | integer, minimum `2`, maximum `8192` | Canvas height in pixels. Use an even value. |
@@ -5780,7 +5773,7 @@ Returns the native action, applied revision and review details when the current 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `mode` | optional | `smart` / `copy` | Mode used to review the still boundary. Defaults to smart. |
 | `tracks` | optional | `all` / `video` | Tracks used to review the still boundary. Defaults to all. |
 | `audio` | optional | `auto` / `copy` / `aac` / `pcm` / `remove` | Sound action used to review the still boundary. |
@@ -5832,7 +5825,7 @@ Starts a live job. Poll `export_editor_job_status_read` for its result. A succes
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `scope` | optional | `timeline` / `selection` / `group` |  |
 | `tracks` | optional | `all` / `video` / `audio` |  |
@@ -5857,7 +5850,7 @@ Starts a live job. Poll `export_editor_job_status_read` for its result. A succes
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `scope` | optional | `timeline` / `selection` / `group` |  |
 | `tracks` | optional | `all` / `video` / `audio` |  |
@@ -5882,7 +5875,7 @@ Returns the default `coordinate_space` and current `ranges[]` with IDs, names wh
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `id` | required | string, minimum length `1` |  |
 
 ### `export_queue_entry_rename`
@@ -5895,7 +5888,7 @@ Returns the default `coordinate_space` and current `ranges[]` with IDs, names wh
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `id` | required | string, minimum length `1` |  |
 | `name` | required | string, minimum length `1` | Display name and default export filename stem. |
 
@@ -5909,7 +5902,7 @@ Returns the default `coordinate_space` and current `ranges[]` with IDs, names wh
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `id` | required | string, minimum length `1` |  |
 | `mode` | required | `replace` / `extend` / `replan` |  |
 
@@ -5933,7 +5926,7 @@ Returns a live job receipt with `job_id`, `input_revision`, `state`, `progress` 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `container` | optional | string, minimum length `1` | Container for every queued file. When omitted in a live editor, an H.264 or HEVC Re-encode of ordinary ranges uses Settings → Export → H.264 and HEVC container unless it is Automatic or cannot carry the requested audio; otherwise MOV, or each still project's own format. ProRes stays MOV. |
 | `tracks` | optional | `all` / `video` / `audio` |  |
@@ -5958,7 +5951,7 @@ Returns the default `coordinate_space` and current `ranges[]` with IDs, names wh
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `export_queue_render`
 
@@ -5970,7 +5963,7 @@ Returns a live job receipt with `job_id`, `input_revision`, `state`, `progress` 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `container` | optional | string, minimum length `1` | Container for every queued file. When omitted in a live editor, an H.264 or HEVC Re-encode of ordinary ranges uses Settings → Export → H.264 and HEVC container unless it is Automatic or cannot carry the requested audio; otherwise MOV, or each still project's own format. ProRes stays MOV. |
 | `tracks` | optional | `all` / `video` / `audio` |  |
@@ -5995,7 +5988,7 @@ Returns a live job receipt for `export_editor_job_status_read`. Published `outpu
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `allow_loss` | optional | boolean |  |
 | `flatten_multicam` | optional | boolean |  |
@@ -6010,8 +6003,9 @@ Returns a live job receipt for `export_editor_job_status_read`. Published `outpu
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
+| `allow_loss` | optional | boolean | Allow interchange conversion that cannot preserve every MPCut edit exactly. Warnings identify the loss. |
 
 ### `project_editor_resolve_import`
 
@@ -6023,8 +6017,9 @@ Returns a live job receipt for `export_editor_job_status_read`. Published `outpu
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
+| `allow_loss` | optional | boolean | Allow interchange conversion that cannot preserve every MPCut edit exactly. Warnings identify the loss. |
 
 ### `review_editor_frames_export`
 
@@ -6036,7 +6031,7 @@ Returns a live job receipt for `export_editor_job_status_read`. A still produces
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
 | `selection` | optional | `playhead` / `still` / `times` / `switches` / `scenes` / `non_silent` |  |
 | `space` | optional | `sequence` / `group` / `assembly` | Still and playhead samples use the active program clock. For explicit times, select the clock of the supplied timestamps. With tile edits, omitting space uses the active program clock. Switch sampling uses multicam group time. |
@@ -6142,7 +6137,7 @@ A sequence needs `clip_id`, `replacement` and an `output` movie. Returns the app
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Live project handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` | Unique operation identifier; repeat the exact request after a lost reply. |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `clip_id` | required | string, minimum length `1` |  |
 | `replacement` | required | string, minimum length `1` |  |
 | `output` | required | string, minimum length `1` | Absolute local output path. Existing media destinations are protected. |
@@ -6159,9 +6154,9 @@ Returns a file job receipt. The completed result lists the selected virtual angl
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
-| `source_id` | required | string, minimum length `1` | Multicam recording ID or a sequence source path from the project. |
+| `source_id` | required | string, minimum length `1` | Multicam recording ID, sequence clip ID, or sequence source path from the project. |
 | `participant_ids` | optional | array of string, minimum length `1` |  |
 | `range` | required | object | Half-open interval in source-relative seconds. |
 | `range.from` | required | string, minimum length `1` | Exact rational seconds in the source clock. |
@@ -6216,9 +6211,9 @@ Returns a file job receipt. The completed result reports each angle’s canvas a
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
-| `source_id` | required | string, minimum length `1` | Multicam recording ID or a sequence source path from the project. |
+| `source_id` | required | string, minimum length `1` | Multicam recording ID, sequence clip ID, or sequence source path from the project. |
 | `participant_ids` | optional | array of string, minimum length `1` |  |
 | `range` | required | object | Half-open interval in source-relative seconds. |
 | `range.from` | required | string, minimum length `1` | Exact rational seconds in the source clock. |
@@ -6275,9 +6270,9 @@ Returns a file job receipt. The completed result supplies the saved multicam pro
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
-| `source_id` | required | string, minimum length `1` | Multicam recording ID or a sequence source path from the project. |
+| `source_id` | required | string, minimum length `1` | Multicam recording ID, sequence clip ID, or sequence source path from the project. |
 | `participant_ids` | optional | array of string, minimum length `1` |  |
 | `range` | required | object | Half-open interval in source-relative seconds. |
 | `range.from` | required | string, minimum length `1` | Exact rational seconds in the source clock. |
@@ -6335,7 +6330,7 @@ Returns a file job receipt. The completed result supplies the project path and c
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
 | `angle` | required | object | A virtual angle from participants_file_angles_list. |
 | `output_time` | required | string, minimum length `1` | Exact timestamp on the edited output clock. |
@@ -6369,7 +6364,7 @@ Returns a file job receipt. The completed result lists proposed markers with sou
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `analysis_file` | required | string, pattern `^/` | Absolute path to the scan JSON. |
 | `rule` | optional | object | Optional ParticipantMarkerRule. Defaults to any participant change. |
 
@@ -6381,9 +6376,9 @@ Returns a file job receipt. The completed result supplies the resulting project 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
-| `source_id` | required | string, minimum length `1` | Multicam recording ID or a sequence source path from the project. |
+| `source_id` | required | string, minimum length `1` | Multicam recording ID, sequence clip ID, or sequence source path from the project. |
 | `analysis_file` | required | string, pattern `^/` | Absolute path to the scan JSON. |
 | `out_project` | optional | string, pattern `^/` | Absolute path for a new .cut project. |
 | `in_place` | optional | `true` | Replace the project using its current disk revision. |
@@ -6415,7 +6410,7 @@ Returns a file job receipt. The completed result supplies the resulting project 
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
 | `participants` | optional | object | The complete ParticipantProject object returned by participants_file_project_inspect. |
 | `participants_file` | optional | string, pattern `^/` | Absolute path to a saved participant object. Use this for edits larger than a tool request. |
@@ -6465,7 +6460,7 @@ Returns a file job receipt. The completed result contains the editable participa
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
 
 ### `participants_file_render_export`
@@ -6476,7 +6471,7 @@ Returns a file job receipt. The completed result reports the output duration, ca
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
 | `plan` | optional | object | Optional ParticipantRenderPlan. Omit this to use the saved participant plan. |
 | `output` | required | string, pattern `^/` | Absolute path for a new movie. |
@@ -6489,7 +6484,7 @@ Returns a file job receipt. The completed result reports the output duration, ca
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `project_path` | required | string, pattern `^/` | Absolute path to an existing .cut project. |
 | `plan` | optional | object | Optional ParticipantRenderPlan. Omit this to use the saved participant plan. |
 | `output` | optional | string, pattern `^/` | Optional absolute output path to check without writing a movie. |
@@ -6502,7 +6497,7 @@ Returns a file job receipt. The completed result includes analysis identity, sou
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it when retrying the same request in this session. |
 | `file` | required | string, pattern `^/` | Absolute input recording path. |
 | `backend` | optional | `auto` / `cpu-only` / `gpu-required` |  |
 | `sampling` | optional | `adaptive` / `every-frame` / `sparse` |  |
@@ -6622,9 +6617,9 @@ Pass an empty arguments object.
 
 ### `review_editor_frame_read`
 
-Return JPEGs inline from the open project: the playhead, one time, or up to 12 times in one call. Sequence, group and assembly times read the current edit; Output applies tile layouts and feed treatments and Source shows the untreated recording. The source clock reads any time in one recording by source_id or file, including material the edit no longer uses, for example what plays just before a cut. Start with the default 640-pixel picture, which is enough to identify a shot. Text is reliable only when it is about 8 pixels or taller in the returned picture, and smaller text can be misread without looking wrong. When the result reports native_width and native_height, the picture was reduced: to read on-screen text or other fine detail, ask again with region for that part of the frame at its own pixels, or with a larger max_edge for the whole frame. A region costs far fewer tokens than a large whole frame.
+Return JPEGs inline from the open project: the playhead, one time, or up to 12 times in one call. Sequence, group and assembly times read the current edit; Output applies tile layouts and feed treatments and Source shows the untreated recording. The source clock reads any time in one recording by source_id or file, including material the edit no longer uses, for example what plays just before a cut. Start with the default 640-pixel picture, which is enough to identify a shot. Text is reliable only when it is about 8 pixels or taller in the returned picture, and smaller text can be misread without looking wrong. When the result reports native_width and native_height, the picture was reduced: to read on-screen text or other fine detail, ask again with region for that part of the frame at its own pixels, or with a larger max_edge for the whole frame. A region costs far fewer tokens than a large whole frame. Set contact_sheet with multiple times to receive one tiled JPEG.
 
-Returns a JPEG image block in MCP `content` and timing metadata in `structuredContent`. Read `view` to distinguish Output from untreated Source review. A rendered tile frame reports `frame_time`, `duration`, dimensions and any applied `privacy_issues`. Source review identifies the sampled `source_time` and camera when applicable. A still result identifies its asset and placement. With `times`, the metadata is `view` and `frames[]` in request order, and `content` holds one `frame N: space time` label and one image per frame. A batch whose images pass 2 MiB together fails with `response_too_large`. With `space: "source"` the result adds the recording’s `file`, and in multicam its `group_time`. The source clock reaches material the edit no longer uses, including a recording that only a retained undo or redo state still holds. A sequence time past the edit fails with `invalid_target`. `native_width` and `native_height` appear when the returned picture is smaller than the whole one or is a `region` of it, and the region is echoed. That is the cue to ask again with a larger `max_edge` or a `region` when detail is missing. A review JPEG that would pass 1 MiB is encoded at a lower quality to fit.
+Returns a JPEG image block in MCP `content` and timing metadata in `structuredContent`. Read `view` to distinguish Output from untreated Source review. A rendered tile frame reports `frame_time`, `duration`, dimensions and any applied `privacy_issues`. Source review identifies the sampled `source_time` and camera when applicable. A still result identifies its asset and placement. With `times`, the metadata is `view` and `frames[]` in request order, and `content` holds one `frame N: space time` label and one image per frame. With `contact_sheet: true`, MCP returns a single JPEG with requested-time captions below the pictures and metadata for each frame. Tiles default to 320 pixels on their longest edge. Set `tile_max_edge` to limit each picture or `max_edge` to limit the whole sheet. A batch whose images pass 2 MiB together fails with `response_too_large`. With `space: "source"` the result adds the recording’s `file`, and in multicam its `group_time`. The source clock reaches material the edit no longer uses, including a recording that only a retained undo or redo state still holds. A sequence time past the edit fails with `invalid_target`. `native_width` and `native_height` appear when the returned picture is smaller than the whole one or is a `region` of it, and the region is echoed. That is the cue to ask again with a larger `max_edge` or a `region` when detail is missing. A review JPEG that would pass 1 MiB is encoded at a lower quality to fit.
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
@@ -6637,12 +6632,14 @@ Returns a JPEG image block in MCP `content` and timing metadata in `structuredCo
 | `file` | optional | string, minimum length `1` | With space source: absolute path of a recording the project uses or keeps in its undo history. |
 | `view` | optional | `output` / `source` | Output shows the rendered program. Source shows the untreated recording for correction and review. |
 | `angle_id` | optional | string, minimum length `1` | A multicam camera ID for Source review. Omit to use the camera selected at that time. |
-| `max_edge` | optional | integer, minimum `160`, maximum `3840` | Longest image edge in pixels. Defaults to 640. 1920 to 2576 reads small on-screen text in 4K footage. Token cost grows with the area, so prefer region for detail and lower this to 320 for a contact sheet of many times. |
+| `max_edge` | optional | integer, minimum `160`, maximum `3840` | Longest edge in pixels of the returned image, including captions on a contact sheet. Individual frames default to 640 pixels. Use region for fine detail. |
 | `region` | optional | object | Return only this part of the picture, keeping its own pixels up to max_edge. Use it to read small detail in 4K or larger footage. Fractions of the picture from its top left: x 0.5, y 0, width 0.5, height 0.5 is the top right quarter. |
 | `region.x` | required | number, minimum `0`, maximum `1` | Left edge. |
 | `region.y` | required | number, minimum `0`, maximum `1` | Top edge. |
 | `region.width` | required | number, minimum `0`, maximum `1` | At least 0.01. |
 | `region.height` | required | number, minimum `0`, maximum `1` | At least 0.01. |
+| `contact_sheet` | optional | boolean | With multiple times, return one JPEG containing the frames in request order. Each tile has a requested-time caption. Defaults to 320 pixels per thumbnail. |
+| `tile_max_edge` | optional | integer, minimum `160`, maximum `3840` | Maximum picture edge per contact-sheet tile. A 12-frame sheet defaults to four columns of up to 320-pixel thumbnails. With both size limits supplied, the sheet fits within max_edge. Every sheet fits within 3840 pixels and 1 MiB. |
 
 Additional schema rules
 
@@ -6746,6 +6743,23 @@ Additional schema rules
           "space"
         ]
       }
+    },
+    {
+      "if": {
+        "required": [
+          "tile_max_edge"
+        ]
+      },
+      "then": {
+        "required": [
+          "contact_sheet"
+        ],
+        "properties": {
+          "contact_sheet": {
+            "const": true
+          }
+        }
+      }
     }
   ]
 }
@@ -6773,7 +6787,7 @@ Redo one native history action in the specified document.
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct mutation. Reuse only for an identical retry. |
 
 ### `history_state_restore`
 
@@ -6785,7 +6799,7 @@ Restore a retained native history state by zero-based index and history_read tok
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct mutation. Reuse only for an identical retry. |
 | `index` | required | integer, minimum `0` | 0 is the first retained state. |
 | `history_token` | required | string | Token from history_read. |
 
@@ -6799,7 +6813,7 @@ Undo one native history action in the specified document.
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct mutation. Reuse only for an identical retry. |
 
 ### `playback_transport_control`
 
@@ -6811,7 +6825,7 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `step` / `shuttle` / `speed` / `scrub` / `end_scrub` |  |
 | `space` | optional | `sequence` / `source` / `group` / `assembly` |  |
 | `time` | optional | string | Exact media time as rational seconds, e.g. 1001/30000. |
@@ -6856,11 +6870,11 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `copy_container` / `move` / `trim` / `restore_edge` / `delete_clip` / `apply_csv` / `preview_trim` / `cancel_trim` |  |
 | `occurrence` | optional | string | Clip occurrence UUID from project_editor_state_read. |
 | `time` | optional | string | Exact media time as rational seconds, e.g. 1001/30000. |
-| `value` | optional | string | Snap target off, keyframes, scenes, or silence, or a copy container extension supported by this sequence. Snap to is a shared setting: with Settings → Automation → Let agents change settings off, snap is refused with settings_write_disabled. |
+| `value` | optional | string | Snap target off, playhead, keyframes, scenes, or silence, or a copy container extension supported by this sequence. Snap to is a shared setting: with Settings → Automation → Let agents change settings off, snap is refused with settings_write_disabled. |
 | `slot` | optional | integer, minimum `0` | Insertion slot before moving, 0 through clip count. |
 | `edge` | optional | `start` / `end` |  |
 | `path` | optional | string | Absolute input CSV path. |
@@ -6887,7 +6901,7 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `delete_range` / `split_range` |  |
 | `from` | optional | string | Sequence start time in seconds. |
 | `to` | optional | string | Sequence end time in seconds. |
@@ -6899,7 +6913,7 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 
 ### `timeline_item_split`
 
-Split the specified clip, assembly range or inserted still with native undo history. Split a still at an interior presentation boundary in sequence or assembly time.
+Split at an interior output time in sequence or assembly time. An occurrence is optional for output time and required for source or group time.
 
 Reports applied `boundary` in the requested clock, `left` and `right` occurrence references and `history_retained`. Sequence results include `source_time` and `sequence_time`. Multicam camera range results include `group_time`. A still split returns independent `left_placement` and `right_placement` IDs. Use the returned `revision` with the next edit.
 
@@ -6907,10 +6921,49 @@ Reports applied `boundary` in the requested clock, `left` and `right` occurrence
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `space` | required | `sequence` / `source` / `group` / `assembly` |  |
 | `time` | required | string | Exact media time as rational seconds, e.g. 1001/30000. |
-| `occurrence` | required | string or integer, minimum `0` |  |
+| `occurrence` | optional | string or integer, minimum `0` |  |
+
+### `timeline_marker_add`
+
+Add a persisted non-destructive marker to the timeline. Times use sequence time for an ordinary edit and group time for multicam.
+
+Returns the affected marker, the full marker list, native action, revision, changed and history_retained.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string |  |
+| `expected_revision` | required | integer, minimum `0` |  |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
+| `marker_id` | optional | string, minimum length `1`, maximum length `512` |  |
+| `time` | required | string, minimum length `1` | Sequence time as rational seconds. |
+| `name` | required | string, minimum length `1`, maximum length `512` |  |
+| `note` | optional | string, maximum length `4096` |  |
+
+### `timeline_marker_read`
+
+Read persisted non-destructive markers on the timeline. Times use sequence time for an ordinary edit and group time for multicam.
+
+Returns persisted timeline markers with their IDs, rational times, names and optional notes.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string | Opaque live document handle from project_windows_list. |
+
+### `timeline_marker_remove`
+
+Remove a persisted non-destructive marker from the timeline.
+
+Returns the affected marker, the full marker list, native action, revision, changed and history_retained.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string |  |
+| `expected_revision` | required | integer, minimum `0` |  |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
+| `marker_id` | required | string, minimum length `1`, maximum length `512` |  |
 
 ### `timeline_playhead_seek`
 
@@ -6936,7 +6989,7 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 | --- | --- | --- | --- |
 | `project_handle` | required | string | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer | Document revision observed by the caller. |
-| `operation_id` | required | string | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `action` | required | `select` / `select_range` / `mark_in` / `mark_out` / `clear_marks` / `range_tool` / `snap` |  |
 | `occurrence` | optional | string | Clip occurrence UUID from project_editor_state_read. |
 | `from` | optional | string | Sequence start time in seconds. |
@@ -6944,7 +6997,7 @@ Returns resulting editor state with `revision`, or a command-specific result suc
 | `space` | optional | `sequence` / `source` / `group` / `assembly` |  |
 | `time` | optional | string | Exact media time as rational seconds, e.g. 1001/30000. |
 | `enabled` | optional | boolean | Requested setting. |
-| `value` | optional | string | Snap target off, keyframes, scenes, or silence, or a copy container extension supported by this sequence. Snap to is a shared setting: with Settings → Automation → Let agents change settings off, snap is refused with settings_write_disabled. |
+| `value` | optional | string | Snap target off, playhead, keyframes, scenes, or silence, or a copy container extension supported by this sequence. Snap to is a shared setting: with Settings → Automation → Let agents change settings off, snap is refused with settings_write_disabled. |
 
 | Action | Additional required arguments |
 | --- | --- |
@@ -6967,7 +7020,7 @@ Returns the resulting `revision` and `range_count`. Ranges resolve and apply as 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision observed before preparing the edit. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `from` | required | string, minimum length `1` | Destination start on the sequence clock. |
 | `to` | required | string, minimum length `1` | Destination end on the sequence clock. |
 | `ranges` | required | array of object or object, minimum items `1` |  |
@@ -6988,7 +7041,7 @@ Returns `revision` and `source_selects[]` with each select’s ID, name and sour
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision observed before preparing the edit. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `id` | required | string, minimum length `1` |  |
 
 ### `source_select_save`
@@ -7001,7 +7054,7 @@ Returns `revision` and `source_selects[]` with each select’s ID, name and sour
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | Opaque live document handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Revision observed before preparing the edit. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Unique mutation ID. Reuse only for an identical retry. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `id` | required | string, minimum length `1` |  |
 | `name` | required | string, minimum length `1` |  |
 | `range` | required | object |  |
@@ -7031,7 +7084,7 @@ Returns the affected `asset`, `revision` and `changed`. Every use and retained h
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `asset` | required | string, minimum length `1` |  |
 | `path` | required | string, pattern `^/` | Absolute local image path. |
 
@@ -7045,7 +7098,7 @@ Returns the affected `placement` or `asset`, native action, revision, changed an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `path` | required | string, pattern `^/` | Absolute local image path. |
 | `space` | required | `sequence` / `group` |  |
 | `from` | required | string | Inclusive replacement start. Exact rational seconds. |
@@ -7068,7 +7121,7 @@ Returns the affected `placement` or `asset`, native action, revision, changed an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `path` | required | string, pattern `^/` | Absolute local image path. |
 | `space` | required | `sequence` / `assembly` |  |
 | `at` | required | string | Placement position in the selected clock. Exact rational seconds. |
@@ -7099,7 +7152,7 @@ Returns the affected `placement` or `asset`, native action, revision, changed an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `placement` | required | string, minimum length `1` |  |
 
 ### `still_editor_placement_update`
@@ -7112,7 +7165,7 @@ Returns the affected `placement` or `asset`, native action, revision, changed an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `asset` | optional | string, minimum length `1` | Use another existing still asset for this placement. |
 | `clear_crop` | optional | boolean | Clear the existing crop rectangle. |
 | `clock` | optional | `sequence` / `source` / `group` | Clock of replacement bounds or destination. Defaults to sequence or group. |
@@ -7174,7 +7227,7 @@ Returns the native action, revision, changed and history_retained. An attached r
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `soundtrack` | required | string, pattern `^/` | Absolute path to the recording. |
 | `audio_stream` | optional | integer, minimum `0` | Optional absolute audio stream index. Defaults to the first audio stream. |
 | `from` | optional | string | Optional source in-point on an audio sample boundary, as exact rational seconds. |
@@ -7191,7 +7244,7 @@ Returns the native action, revision, changed and history_retained. An attached r
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `still_editor_soundtrack_fit`
 
@@ -7203,7 +7256,7 @@ Returns the native action, revision, changed and history_retained. An attached r
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `timeline_clips_space`
 
@@ -7215,7 +7268,7 @@ Returns `project_handle`, `action`, `revision`, `changed` and `history_retained`
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `duration` | optional | string | Nonnegative uniform gap duration in exact rational seconds. Zero removes gaps between picture items. |
 | `source_timing` | optional | `true` | Use source timing between chronologically ordered, nonoverlapping ranges of the same media file or multicam group. Use a uniform duration when spacing photo stills. |
 | `cadence` | optional | string | Positive frame interval in exact rational seconds, for example 1001/30000. Defaults to the timeline cadence when available. Omit it when removing gaps with duration zero. |
@@ -7250,7 +7303,7 @@ Returns the affected `placement` or `asset`, native action, revision, changed an
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` |  |
 | `expected_revision` | required | integer, minimum `0` |  |
-| `operation_id` | required | string, minimum length `1` |  |
+| `operation_id` | required | string, minimum length `1`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `space` | required | `sequence` / `assembly` |  |
 | `at` | required | string | Placement position in the selected clock. Exact rational seconds. |
 | `duration` | required | string | Positive duration. Exact rational seconds. |
@@ -7291,9 +7344,9 @@ With the source alone, applies the pending review and its saved choices in one e
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `review_token` | optional | string, pattern `^[a-f0-9]{64}$` | Optional token from pending read or stage to accept only the reviewed pending choices. |
 | `expected_feeds` | optional | integer, minimum `1` | The expected number of unique feeds. A mismatch requires review. |
 | `max_visible_tiles` | optional | integer, minimum `1` | The expected maximum visible tiles in one frame. A mismatch requires review. |
@@ -7367,7 +7420,7 @@ Returns the requested plan or verification report.
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -7392,7 +7445,7 @@ Starts a live job. Poll `analysis_job_status_read` with the same project handle 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -7418,9 +7471,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `clip_id` | optional | string, minimum length `1` | The occurrence ID from the project timeline. |
@@ -7474,9 +7527,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | required | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `feed_id` | optional | string, minimum length `1` | The feed ID from feeds list. |
@@ -7496,9 +7549,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | required | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `feed_id` | optional | string, minimum length `1` | The feed ID from feeds list. |
@@ -7519,7 +7572,7 @@ Starts a live job. Poll `analysis_job_status_read` with the same project handle 
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -7573,7 +7626,7 @@ Returns the new feed_id and updated editor revision. Creating a feed adds one un
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `name` | optional | string, minimum length `1` | The display name for the feed. |
 
@@ -7586,9 +7639,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -7604,7 +7657,7 @@ Returns Tiles review data, including the recording scope, feed identities and vi
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 
 ### `tiles_editor_feeds_list`
@@ -7618,7 +7671,7 @@ Returns Tiles review data, including the recording scope, feed identities and vi
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 
 ### `tiles_editor_feeds_merge`
 
@@ -7629,9 +7682,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 | `into_feed_id` | required | string, minimum length `1` | The feed that survives the merge. |
 
@@ -7644,9 +7697,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 | `mic_id` | optional | string, minimum length `1` | The microphone lane or source ID. |
 | `audio_stream_index` | optional | integer, minimum `0` | Zero-based absolute audio stream index. |
@@ -7662,9 +7715,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -7680,9 +7733,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 | `name` | required | string, minimum length `1` | The display name for the feed. |
 
@@ -7695,9 +7748,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -7714,9 +7767,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 | `treatment` | required | `none` / `blur` / `cover` / `remove` | Treatment applied to the feed’s visible appearances. |
 | `color` | optional | string, minimum length `1` | RGB color in hexadecimal. |
@@ -7730,9 +7783,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 | `attachment_id` | optional | string, minimum length `1` | The transcript attachment ID. |
 | `track_id` | optional | string, minimum length `1` | The transcript track ID. |
@@ -7748,9 +7801,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | required | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `grid` | required | string, minimum length `1` | Corrected even grid as COLSxROWS. |
@@ -7766,7 +7819,7 @@ Returns Tiles review data, including the recording scope, feed identities and vi
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `issues` | optional | boolean | Return review issues and timestamps. |
@@ -7785,7 +7838,7 @@ Returns the layouts on the selected clips or group.
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `clip_id` | optional | string, minimum length `1` | The occurrence ID from the project timeline. |
 
 ### `tiles_editor_layout_set`
@@ -7797,9 +7850,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `clip_id` | optional | string, minimum length `1` | The occurrence ID from the project timeline. |
@@ -7868,9 +7921,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `tile_id` | required | string, minimum length `1` | The tile ID from inspect. |
@@ -7886,10 +7939,10 @@ Pass the `review_token` from the current pending review. The result identifies t
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `review_token` | required | string, pattern `^[a-f0-9]{64}$` | The current review token from pending read. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 
 ### `tiles_editor_pending_read`
 
@@ -7900,7 +7953,7 @@ Returns the saved pending scan identity and state, choice feed IDs, complete sta
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 
 ### `tiles_editor_pending_stage`
 
@@ -7911,10 +7964,10 @@ Pass the `review_token` from the current pending review and the complete `choice
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `review_token` | required | string, pattern `^[a-f0-9]{64}$` | The current review token from pending read. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `choices` | required | object | Complete replacement choices from pending read. Omitted fields take their empty defaults. |
 | `choices.analysis_identity` | optional | string | The pending scan identity. Omit to bind to the selected scan. |
 | `choices.names` | optional | object with values of type string | Display names by choice feed ID. |
@@ -7941,7 +7994,7 @@ Returns the path of the written annotated source frame.
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `at` | optional | string, minimum length `1` | Source-clock timestamp. |
 | `clock` | optional | `source` | Time coordinate for a Tiles query. |
 | `issue_id` | optional | string, minimum length `1` | Review issue ID from Tiles inspect. |
@@ -7979,9 +8032,9 @@ Returns a review token and affected tile, feed and treatment IDs. Apply that tok
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
 | `apply` | optional | `true` | Apply the reviewed reconciliation to the project. |
 | `review` | optional | string, minimum length `1` | Review token returned by a reconciliation preview. |
@@ -8022,10 +8075,11 @@ Poll `analysis_job_status_read` with the project handle and `job_id` for the sca
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | optional | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `output` | optional | string, pattern `^/` | The destination for the command’s output. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID or sequence source, occurrence, or clip ID from project_editor_state_read. Also accepts a sequence source path. |
+| `clip_id` | optional | string, minimum length `1` | Sequence clip ID or occurrence ID from project_editor_state_read. Supply this or source_id. |
 | `backend` | optional | `auto` / `cpu-only` / `gpu-required` | Detector backend. |
 | `sampling` | optional | `adaptive` / `every-frame` / `sparse` | Frame sampling mode. |
 | `feed_layout` | optional | string, minimum length `1` | Detector layout hint such as auto or 2x2. |
@@ -8042,6 +8096,12 @@ Additional schema rules
 
 ```json
 {
+  "not": {
+    "required": [
+      "source_id",
+      "clip_id"
+    ]
+  },
   "allOf": [
     {
       "if": {
@@ -8087,7 +8147,7 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
 | `proposal` | required | object | The revision-bound proposal from tiles_editor_switches_propose. |
 
@@ -8114,9 +8174,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `tile_id` | required | string, minimum length `1` | The tile ID from inspect. |
@@ -8130,9 +8190,9 @@ Reports the edit at the resulting project revision and any affected IDs or corre
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1` | The open window handle from project_windows_list. |
-| `operation_id` | optional | string, minimum length `1`, maximum length `128` | A unique ID for this live operation. Reuse it with identical arguments to replay the result or job receipt. |
+| `operation_id` | optional | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `expected_revision` | required | integer, minimum `0` | The revision from the latest editor state or tool result. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `tile_id` | required | string, minimum length `1` | The tile ID from inspect. |
 | `at` | required | string, minimum length `1` | Source-clock timestamp. |
 | `new_tile_id` | optional | string, minimum length `1` | Stable ID for the new tile. |
@@ -8145,10 +8205,10 @@ Returns a file job receipt. Its result reports the saved edit and the total `rev
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `review_token` | optional | string, pattern `^[a-f0-9]{64}$` | Optional token from pending read or stage to accept only the reviewed pending choices. |
@@ -8241,10 +8301,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -8267,10 +8327,10 @@ Returns a file job receipt. Poll `file_job_status_read` for the manifest and pub
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -8318,10 +8378,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
@@ -8383,7 +8443,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `output` | required | string, pattern `^/` | Existing ISO delivery folder containing manifest.json. |
 
@@ -8395,10 +8455,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -8447,10 +8507,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -8499,10 +8559,10 @@ Returns a file job receipt. Poll `file_job_status_read` for the manifest and pub
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `all` | optional | boolean | Select all feeds on the recording. |
 | `feed_id` | optional | array of string, minimum length `1`, minimum items `1` | Repeat for multiple feed IDs. |
 | `size` | optional | string, minimum length `1` | Output dimensions as WIDTHxHEIGHT. |
@@ -8588,7 +8648,7 @@ Returns a file job receipt. Its result contains the new project feed_id for tile
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
@@ -8631,10 +8691,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -8677,11 +8737,11 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
 
 Additional schema rules
@@ -8715,11 +8775,11 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 
 Additional schema rules
 
@@ -8752,10 +8812,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -8797,10 +8857,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -8845,10 +8905,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -8893,10 +8953,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -8938,10 +8998,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -8987,10 +9047,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -9033,10 +9093,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `feed_id` | required | string, minimum length `1` | The feed ID from feeds list. |
@@ -9081,10 +9141,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | required | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -9127,11 +9187,11 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
 | `to` | optional | string, minimum length `1` | Exclusive source-clock end as a timestamp. |
 | `issues` | optional | boolean | Return review issues and timestamps. |
@@ -9171,10 +9231,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `clip_id` | optional | string, minimum length `1` | The occurrence ID from the project timeline. |
 
 ### `tiles_file_layout_set`
@@ -9185,10 +9245,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -9277,10 +9337,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -9325,10 +9385,10 @@ Pass the `review_token` from the current pending review. The result identifies t
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
 | `review_token` | required | string, pattern `^[a-f0-9]{64}$` | The current review token from pending read. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
@@ -9369,9 +9429,9 @@ Returns the saved pending scan identity and state, choice feed IDs, complete sta
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 
 ### `tiles_file_pending_stage`
@@ -9382,10 +9442,10 @@ Pass the `review_token` from the current pending review and the complete `choice
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
 | `review_token` | required | string, pattern `^[a-f0-9]{64}$` | The current review token from pending read. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
@@ -9440,11 +9500,11 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | optional | string, pattern `^/` | The saved .cut project. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `at` | optional | string, minimum length `1` | Source-clock timestamp. |
 | `clock` | optional | `source` | Time coordinate for a Tiles query. |
 | `issue_id` | optional | string, minimum length `1` | Review issue ID from Tiles inspect. |
@@ -9495,10 +9555,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `analysis_file` | optional | string, pattern `^/` | A saved Tiles scan JSON file. |
@@ -9562,7 +9622,7 @@ Returns a file job receipt. With an output path, its compact result includes the
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `file` | required | string, pattern `^/` | The input recording. |
 | `output` | optional | string, pattern `^/` | The output scan JSON. With this option the job returns a small scan summary. |
@@ -9584,7 +9644,7 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
 | `attachment_id` | optional | string, minimum length `1` | The transcript attachment ID. |
@@ -9599,10 +9659,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `from` | optional | string, minimum length `1` | Inclusive source-clock start as a timestamp. |
@@ -9645,10 +9705,10 @@ Returns a file job receipt. Poll `file_job_status_read` with `job_id` for the CL
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
-| `operation_id` | required | string, format `uuid` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct file job. Reuse it for an identical retry. |
 | `working_directory` | optional | string, pattern `^/` | Base directory for relative paths inside requests and saved documents. |
 | `project_path` | required | string, pattern `^/` | The saved .cut project. |
-| `source_id` | optional | string, minimum length `1` | The recording ID. Select it when multiple recordings are eligible. |
+| `source_id` | optional | string, minimum length `1` | Recording ID, sequence clip ID, or source path. Select it when multiple recordings are eligible. |
 | `out_project` | optional | string, pattern `^/` | Write the updated project to this .cut path. |
 | `in_place` | optional | `true` | Update the saved project in place. |
 | `tile_id` | required | string, minimum length `1` | The tile ID from inspect. |
@@ -9687,9 +9747,9 @@ Additional schema rules
 
 ### `history_editor_compare`
 
-Compare a retained undo or redo state with the current timeline without moving the history cursor. Reports affected occurrences and participant changes with source IDs, tile IDs, and source intervals where applicable. The page limit covers occurrence and participant rows together.
+Compare a retained undo or redo state with the current timeline without moving the history cursor. Reports affected occurrences and participant changes with source IDs, tile IDs, and source intervals where applicable. Matched and added items include the current occurrence_id for live edits, while removed items retain their saved document_id where available. The page limit covers occurrence and participant rows together.
 
-Returns a `comparison` with before and after clocks and durations, changed project fields, and occurrence changes with their before and after values. Pass an index and history token from the same history read and the current editor revision. An unavailable index or stale snapshot is an error. The same page limit and next_offset cover occurrence changes and participant_changes reporting affected sources, tiles and source-clock intervals or points.
+Returns a `comparison` with before and after clocks and durations, changed project fields, and occurrence changes with their before and after values. The `occurrence_id` is accepted by live edits at the returned revision. It is a sequence clip UUID, a sequence still placement ID, or a zero-based multicam assembly index. Both sides of a modified item share the current `occurrence_id` and keep their own snapshot `index` and any saved `document_id`. Removed items omit `occurrence_id`. Pass an index and history token from the same history read and the current editor revision. An unavailable index or stale snapshot is an error. The same page limit and next_offset cover occurrence changes and participant_changes reporting affected sources, tiles and source-clock intervals or points.
 
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
@@ -9735,7 +9795,7 @@ Returns the affected attachment and result IDs and resulting transcript revision
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `attachment_id` | required | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. On import, the attachment whose result the file replaces: it keeps its ID, and its bindings and origin unless new ones are supplied. Omit it to add an attachment. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `bindings` | required | array of object, minimum items `0`, maximum items `500` |  |
 | `bindings[].track_id` | required | string, minimum length `1`, maximum length `512` |  |
 | `bindings[].source_id` | optional | string, minimum length `1`, maximum length `512` |  |
@@ -9766,7 +9826,7 @@ Returns the removed attachment and result IDs and resulting transcript revision.
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `attachment_id` | required | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. On import, the attachment whose result the file replaces: it keeps its ID, and its bindings and origin unless new ones are supplied. Omit it to add an attachment. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 
 ### `transcript_editor_attachment_export`
 
@@ -9780,7 +9840,7 @@ Returns an output job receipt. Omit the attachment to export project-wide dialog
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `path` | required | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 | `format` | required | `json` / `srt` / `vtt` / `text` |  |
 | `space` | optional | `source` / `group` / `current_cut` | Select the source, synchronized group or current cut clock. |
@@ -9806,7 +9866,7 @@ Returns attachment and result IDs, replacement status, binding count and revisio
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `path` | required | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 | `format` | required | `json` / `srt` / `vtt` / `text` |  |
 | `bindings` | optional | array of object, minimum items `0`, maximum items `500` |  |
@@ -9927,7 +9987,7 @@ Returns availability and gaps. Source and group coverage also return paged track
 
 ### `transcript_editor_edit_apply`
 
-Apply the reviewed edit to its owning project revision.
+Apply the reviewed edit to its owning project revision. The response includes the reviewed boundaries and affected occurrences.
 
 Returns the native history action, whether the edit changed the timeline and the resulting transcript revision.
 
@@ -9937,7 +9997,7 @@ Returns the native history action, whether the edit changed the timeline and the
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `plan_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | Plan returned by the plan action in the same live project. |
 | `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
 
@@ -9953,9 +10013,8 @@ Returns the plan ID, resolved boundaries, selections, durations, affected speech
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `edit` | required | object |  |
-| `verbose` | optional | boolean | Return full affected speech word records instead of compact rows. |
 | `edit.action` | required | `split` / `trim_start` / `trim_end` / `delete` / `tighten` / `assemble` / `insert` / `replace` / `switch_angle` / `queue` |  |
 | `edit.selections` | required | array of object, minimum items `1`, maximum items `64` |  |
 | `edit.selections[].first_word_id` | required | string, minimum length `1`, maximum length `512` |  |
@@ -10004,6 +10063,7 @@ Returns the plan ID, resolved boundaries, selections, durations, affected speech
 | `edit.start_frame_nudge` | optional | integer, minimum `-10000`, maximum `10000` |  |
 | `edit.end_frame_nudge` | optional | integer, minimum `-10000`, maximum `10000` |  |
 | `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
+| `verbose` | optional | boolean | Return full affected speech word records instead of compact rows. |
 
 ### `transcript_editor_edits_suggest`
 
@@ -10035,7 +10095,7 @@ Returns a page of items with its total and continuation offset. A match or take 
 
 ### `transcript_editor_excerpt_queue`
 
-Capture the reviewed excerpt in the export queue.
+Capture the reviewed excerpt in the export queue. The response includes the reviewed boundaries and affected occurrences.
 
 Returns the captured excerpt’s queue ID.
 
@@ -10045,7 +10105,7 @@ Returns the captured excerpt’s queue ID.
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `plan_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | Plan returned by the plan action in the same live project. |
 | `name` | required | string, minimum length `1`, maximum length `512` | Name shown for the captured queue entry. |
 | `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
@@ -10059,7 +10119,7 @@ Returns an output job receipt for the editable excerpt.
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `queue_id` | required | string, format `uuid` | Captured transcript excerpt ID from the named queue. |
 | `path` | required | string, maximum length `4096`, pattern `^/` | Absolute destination for the new editable .cut snapshot. |
 | `expected_revision` | optional | integer, minimum `0` | Pin the timeline revision to an earlier response. |
@@ -10078,7 +10138,7 @@ Returns the current cancellation state.
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
 | `offset` | optional | integer, minimum `0` | Offset for this page. |
 | `limit` | optional | integer, minimum `1`, maximum `200` | Maximum entries for this page. The server can return a shorter page. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for each distinct start, cancel or retry request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct start, cancel or retry request. |
 | `job_id` | required | string, format `uuid` | Durable job ID from start or list. |
 | `expected_revision` | optional | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | optional | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
@@ -10096,7 +10156,7 @@ Returns the job and attachment IDs and the current state.
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for each distinct start, cancel or retry request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct start, cancel or retry request. |
 | `attachment_id` | required | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
 
@@ -10109,7 +10169,7 @@ Returns the durable job ID.
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for each distinct start, cancel or retry request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct start, cancel or retry request. |
 | `job_id` | required | string, format `uuid` | Durable job ID from start or list. |
 | `download` | optional | boolean | Explicitly permit the helper to download a missing model. |
 | `expected_revision` | optional | integer, minimum `0` | Pin the timeline revision to an earlier response. |
@@ -10128,7 +10188,7 @@ Returns the durable job ID and current state.
 | `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
-| `operation_id` | required | string, format `uuid` | Fresh UUID for each distinct start, cancel or retry request. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct start, cancel or retry request. |
 | `policy` | optional | `reuse` / `resume` / `restart`, default `reuse` |  |
 | `download` | optional | boolean | Explicitly permit the helper to download a missing model. |
 | `options` | optional | object |  |
@@ -10363,7 +10423,7 @@ Returns the resolved selection.
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `selection` | required | object | Use an occurrence ID when a word appears more than once in the selected clock. |
 | `selection.first_word_id` | required | string, minimum length `1`, maximum length `512` |  |
 | `selection.last_word_id` | optional | string, minimum length `1`, maximum length `512` |  |
@@ -10381,6 +10441,7 @@ Returns the resolved selection.
 | `selection.trailing_padding.denominator` | required | integer, minimum `1` |  |
 | `selection.attachment_id` | optional | string, maximum length `512` | Transcript attachment for this passage. Supply for selections spanning attachments. |
 | `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
+| `expansion` | optional | `earlier` / `later` / `sentence` / `speaker_turn` / `preceding_question` | Expand the selection before setting native timeline marks. |
 
 ### `transcript_editor_selection_resolve`
 
@@ -10412,6 +10473,23 @@ Returns the resolved selection.
 | `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
 | `result_id` | optional | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
 | `expansion` | optional | `earlier` / `later` / `sentence` / `speaker_turn` / `preceding_question` | Expand phrase endpoints using the transcript reader boundaries in the selected clock. |
+
+### `transcript_editor_speaker_rename`
+
+Rename a speaker throughout an attached transcript, including caption and transcript exports.
+
+Returns the speaker ID, display name, authored record ID, and resulting transcript revision.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
+| `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
+| `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
+| `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
+| `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. Required when several transcripts are attached, unless each selection carries attachment_id or an occurrence ID. |
+| `speaker_id` | required | string, minimum length `1` |  |
+| `name` | required | string, minimum length `1` |  |
 
 ### `transcript_editor_speakers_list`
 
@@ -10478,6 +10556,33 @@ Returns a page of items with its total and continuation offset when more items a
 | `result_id` | optional | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
 | `expected_attachment_results` | optional | object with values of type string, pattern `^[0-9a-f]{64}$` | Pin every attachment ID and result ID returned by a project-wide request. |
 
+### `transcript_editor_transcribe_range`
+
+Ensure durable recognition for a bounded current-timeline range.
+
+Returns the durable job ID and current state for the bounded timeline range.
+
+| Argument | Presence | Values | Meaning |
+| --- | --- | --- | --- |
+| `project_handle` | required | string, minimum length `1`, maximum length `512` | Opaque handle from project_windows_list. |
+| `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
+| `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
+| `operation_id` | required | string, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | Fresh UUID for each distinct start, cancel or retry request. |
+| `policy` | optional | `reuse` / `resume` / `restart`, default `reuse` |  |
+| `download` | optional | boolean | Explicitly permit the helper to download a missing model. |
+| `options` | optional | object |  |
+| `options.engine` | optional | string, minimum length `1`, maximum length `512` | Transcriberrr engine name. When omitted, the app uses Settings → Transcripts → Preferred engine; Automatic, or a preferred engine that cannot run on this Mac, resolves to qwen3, then the first available engine. File jobs and the CLI use qwen3 and never read desktop Settings. |
+| `options.model` | optional | string, minimum length `1`, maximum length `512` |  |
+| `options.language` | optional | string, minimum length `1`, maximum length `512` |  |
+| `options.expected_speakers` | optional | integer, minimum `1` |  |
+| `options.diarization` | optional | boolean |  |
+| `options.selected_tracks` | optional | array of string, minimum length `1`, maximum length `512`, minimum items `0`, maximum items `1000` |  |
+| `options.track_options` | optional | object with values of type object |  |
+| `attachment_id` | optional | string, minimum length `1`, maximum length `512` | Attachment from transcript_editor_attachments_list. |
+| `result_id` | optional | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
+| `from` | required | string, minimum length `1` | Inclusive current-timeline start as an exact timestamp. |
+| `to` | required | string, minimum length `1` | Exclusive current-timeline end as an exact timestamp. |
+
 ### `transcript_editor_word_candidates_list`
 
 List candidate tracks for a word.
@@ -10526,7 +10631,7 @@ Returns the authored record ID and resulting transcript revision.
 | `expected_revision` | required | integer, minimum `0` | Pin the timeline revision to an earlier response. |
 | `expected_transcript_revision` | required | integer, minimum `0` | Pin the transcript-state revision to an earlier response. |
 | `result_id` | required | string, minimum length `1`, maximum length `64` | Result identity returned by the attachment or prior transcript page. |
-| `operation_id` | required | string, minimum length `1`, maximum length `128` | Replay key. Reuse it only with identical arguments. |
+| `operation_id` | required | string, minimum length `1`, maximum length `128`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | UUID for this operation. Reuse it for an identical retry. |
 | `selection` | optional | object | Use an occurrence ID when a word appears more than once in the selected clock. |
 | `selection.first_word_id` | required | string, minimum length `1`, maximum length `512` |  |
 | `selection.last_word_id` | optional | string, minimum length `1`, maximum length `512` |  |
@@ -10603,7 +10708,7 @@ Returns the authored record ID and resulting transcript revision.
 
 ### `transcript_editor_words_read`
 
-Page words in the selected transcript clock and scope. Rows are compact: id, word_id, text, from, to, speaker, and the recording when it differs between rows; a recording shared by the whole page is under shared. Set lines to read dialogue as one row per utterance, the cheapest way to read a transcript. Set verbose for full word records.
+Page words in the selected transcript clock and scope. Rows are compact: id, word_id, text, from, to, speaker, and the recording when it differs between rows; a recording shared by the whole page is under shared. Set lines to read dialogue as one row per utterance, the cheapest way to read a transcript. Long IDs use short handles that live transcript tools accept directly at the same timeline and transcript revisions in this open project. An occurrence handle alone can fill first_word_id or last_word_id in a selection. Set compact_ids to false for canonical IDs inline. Set include_id_map to true to return a handle-to-ID map.
 
 Returns a page of words with its total and `next_offset` when more remain. A compact row holds `id`, `word_id`, `text`, `from`, `to`, the speaker, the `attachment_id`, and `source_id` or `file` for the recording. A flag such as `original_text`, `precision`, `audibility`, `partial` or `approximate` appears only where the word departs from an ordinary recognized one. When every row shares an attachment or a recording, it is reported once under `shared`. With `lines`, each row is a run of words by one speaker in one utterance and clip: `text`, `from`, `to`, the speaker, a `words` count and `first_word_id`, `first_occurrence_id`, `last_word_id` and `last_occurrence_id`, which a selection takes as they are. The top-level `words` counts the words the page covered. With `verbose`, each row is the full word record: bindings, lanes, routing, ranges on every clock and evidence.
 
@@ -10629,10 +10734,12 @@ Returns a page of words with its total and `next_offset` when more remain. A com
 | `include_inferred` | optional | boolean |  |
 | `verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
 | `lines` | optional | boolean | Group this page's words into dialogue lines: text, from, to, speaker, a word count, and the first and last word and occurrence IDs a selection takes. Offset, limit and next_offset still count words. Not with verbose. |
+| `compact_ids` | optional | boolean | Omit for short handles on compact reads or canonical IDs on verbose reads. True returns short handles. False returns canonical IDs inline. |
+| `include_id_map` | optional | boolean | Return a map of the short handles on this page to their canonical IDs. Defaults to false. Has no effect when compact_ids is false. |
 
 ### `transcript_editor_words_search`
 
-Find a phrase. Each match is one compact row: the matched text, from, to, speaker, the first and last word and occurrence IDs a selection takes, and the surrounding words as before and after text. Set verbose for full word records.
+Find a phrase. Each match is one compact row: the matched text, from, to, speaker, the first and last word and occurrence IDs a selection takes, and the surrounding words as before and after text. Long IDs use short handles that live transcript tools accept directly at the same timeline and transcript revisions in this open project. An occurrence handle alone can fill first_word_id or last_word_id in a selection. Set compact_ids to false for canonical IDs inline. Set include_id_map to true to return a handle-to-ID map.
 
 Returns a page of items with its total and continuation offset. A match or take is one compact row: `text`, `from`, `to`, the speaker, a `words` count, the four `first_` and `last_` word and occurrence IDs a selection takes, and the adjacent words as `before` and `after` text. With `verbose`, `words`, `before` and `after` are arrays of full word records.
 
@@ -10657,6 +10764,8 @@ Returns a page of items with its total and continuation offset. A match or take 
 | `assembly_index` | optional | integer, minimum `0` |  |
 | `include_inferred` | optional | boolean |  |
 | `verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
+| `compact_ids` | optional | boolean | Omit for short handles on compact searches or canonical IDs on verbose searches. True returns short handles. False returns canonical IDs inline. |
+| `include_id_map` | optional | boolean | Return a map of the short handles on this page to their canonical IDs. Defaults to false. Has no effect when compact_ids is false. |
 
 ### `transcript_file_attachment_bind`
 
@@ -10681,7 +10790,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.project_path` | required | string, pattern `^/` | Absolute local path. |
 | `request.source_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_attachment_detach`
@@ -10697,7 +10806,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.in_place` | optional | boolean |  |
 | `request.out_project` | optional | string, pattern `^/` | Absolute local path. |
 | `request.project_path` | required | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_attachment_import`
@@ -10728,7 +10837,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.source_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
 | `request.transcript` | optional | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_attachment_inspect`
@@ -10752,7 +10861,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.project_path` | optional | string, pattern `^/` | Absolute local path. |
 | `request.track_id` | optional | string |  |
 | `request.transcript` | optional | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_edit_apply`
@@ -10801,7 +10910,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.trailing_padding` | when using this variant | object | object variant |
 | `request.trailing_padding.numerator` | required | integer |  |
 | `request.trailing_padding.denominator` | required | integer |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_edit_plan`
@@ -10849,7 +10958,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.trailing_padding` | when using this variant | object | object variant |
 | `request.trailing_padding.numerator` | required | integer |  |
 | `request.trailing_padding.denominator` | required | integer |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_edits_suggest`
@@ -10877,7 +10986,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.speaker_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_excerpt_queue`
@@ -10926,7 +11035,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.trailing_padding` | when using this variant | object | object variant |
 | `request.trailing_padding.numerator` | required | integer |  |
 | `request.trailing_padding.denominator` | required | integer |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_export`
@@ -10952,7 +11061,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.space` | optional | `source` / `group` / `current_cut` |  |
 | `request.speaker_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_job_cancel`
@@ -10966,7 +11075,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request` | required | object | JSON request for this CLI action. See mpcut help transcript --json. |
 | `request.job_directory` | optional | string, pattern `^/` | Absolute local path. |
 | `request.job_id` | required | string |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_job_prepare`
@@ -10985,13 +11094,13 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.job_directory` | optional | string, pattern `^/` | Absolute local path. |
 | `request.language` | optional | string |  |
 | `request.model` | optional | string |  |
-| `request.operation_id` | optional | string |  |
+| `request.operation_id` | optional | string | Unique operation ID for identical retries. |
 | `request.options` | optional | object |  |
 | `request.policy` | optional | string |  |
 | `request.progress` | optional | string |  |
 | `request.project_path` | optional | string, pattern `^/` | Absolute local path. |
 | `request.selected_tracks` | optional | array of string |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_job_reconcile`
@@ -11007,7 +11116,7 @@ Poll the returned file job for the refreshed recognition preparation. Run that d
 | `request.job_directory` | optional | string, pattern `^/` | Absolute local path. |
 | `request.progress` | optional | string |  |
 | `request.project_path` | required | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 
 ### `transcript_file_job_retry`
 
@@ -11022,7 +11131,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.job_id` | required | string |  |
 | `request.progress` | optional | string |  |
 | `request.project_path` | optional | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_job_run`
@@ -11038,7 +11147,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.job_id` | required | string |  |
 | `request.download` | optional | boolean | Allow the installed provider to download its selected model. Defaults to false. |
 | `request.progress` | optional | `none` / `stderr` / `jsonl` |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_job_status_read`
@@ -11052,7 +11161,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request` | required | object | JSON request for this CLI action. See mpcut help transcript --json. |
 | `request.job_directory` | optional | string, pattern `^/` | Absolute local path. |
 | `request.job_id` | required | string |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_jobs_list`
@@ -11068,7 +11177,7 @@ Poll the returned file job to discover durable recognition jobs for the saved pr
 | `request.offset` | optional | integer, minimum `0` |  |
 | `request.limit` | optional | integer, minimum `1`, maximum `500` |  |
 | `request.project_path` | required | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 
 ### `transcript_file_occurrences_locate`
 
@@ -11096,7 +11205,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.track_id` | optional | string |  |
 | `request.word_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_provider_capabilities_read`
@@ -11108,7 +11217,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | Argument | Presence | Values | Meaning |
 | --- | --- | --- | --- |
 | `request` | required | object | JSON request for this CLI action. See mpcut help transcript --json. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_script_align`
@@ -11137,7 +11246,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.speaker_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_selection_resolve`
@@ -11167,7 +11276,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.trailing_padding.numerator` | required | integer |  |
 | `request.trailing_padding.denominator` | required | integer |  |
 | `request.expansion` | optional | `earlier` / `later` / `sentence` / `speaker_turn` / `preceding_question` | Expand phrase endpoints using the transcript reader boundaries in the selected clock. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_takes_compare`
@@ -11196,7 +11305,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.speaker_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_tracks_list`
@@ -11212,7 +11321,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.options` | optional | object |  |
 | `request.lane_id` | optional | string, minimum length `1`, maximum length `512` | Filter by multicam audio lane ID. |
 | `request.project_path` | optional | string, pattern `^/` | Absolute local path. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_words_correct`
@@ -11248,7 +11357,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.trailing_padding` | when using this variant | object | object variant |
 | `request.trailing_padding.numerator` | required | integer |  |
 | `request.trailing_padding.denominator` | required | integer |  |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_words_read`
@@ -11277,7 +11386,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.track_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
 | `request.lines` | optional | boolean | Group this page's words into dialogue lines: text, from, to, speaker, a word count, and the first and last word and occurrence IDs a selection takes. Not with verbose. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_file_words_search`
@@ -11305,7 +11414,7 @@ Returns a file job receipt. Poll `file_job_status_read` using `job_id` or page l
 | `request.speaker_id` | optional | string |  |
 | `request.track_id` | optional | string |  |
 | `request.verbose` | optional | boolean | Return full word records with binding, lane, routing and evidence fields, about 2 KB per word. Omit for compact rows. |
-| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
+| `operation_id` | required | string, minimum length `1`, maximum length `36`, format `uuid`, pattern `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$` | A fresh UUID for each distinct job. An identical retry returns the existing receipt while it is retained. |
 | `working_directory` | optional | string, minimum length `1`, maximum length `4096`, pattern `^/` | Absolute local path. |
 
 ### `transcript_provider_capabilities_read`

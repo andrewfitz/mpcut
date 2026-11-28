@@ -266,7 +266,7 @@ struct TranscriptPane: View {
         .onChange(of: controller.replacementSetup, initial: true) { _, request in
             guard let request else { return }
             controller.replacementSetup = nil
-            showSetup(targets: request.targets)
+            showSetup(targets: request.targets, sourceRanges: request.sourceRanges)
         }
         .onChange(of: session.mcpHandle, initial: true) { previous, owner in
             basket.bind(to: owner)
@@ -394,6 +394,9 @@ struct TranscriptPane: View {
             }
             Menu {
                 Button("Transcribe Audio…", action: showSetup)
+                if markedRange != nil {
+                    Button("Transcribe Marked Range…", action: showMarkedRangeSetup)
+                }
                 Button("Import Transcript…", action: chooseImport)
                 Button("Transcription Jobs…", action: showJobs)
                 if !basket.items.isEmpty { Button("Ordered Selects…", action: showOrderedSelects) }
@@ -1110,8 +1113,8 @@ struct TranscriptPane: View {
             editor.seek(endpoint.seconds)
             if isIn { editor.setIn() } else { editor.setOut() }
         }
-        status = isIn ? "Marked In at (timelineTime(endpoint.seconds, milliseconds: true))." :
-            "Marked Out at (timelineTime(endpoint.seconds, milliseconds: true))."
+        let timestamp = timelineTime(endpoint.seconds, milliseconds: true)
+        status = isIn ? "Marked In at \(timestamp)." : "Marked Out at \(timestamp)."
     }
 
     private func followMulticam(_ output: RationalTime, scrolling: Bool = true) {
@@ -1393,6 +1396,39 @@ extension TranscriptPane {
                 BarButton("Selects \(basket.items.count)", symbol: "list.number", action: showOrderedSelects)
                     .accessibilityIdentifier("transcript.orderedSelects")
             }
+        }
+    }
+
+    /// A bounded recognition job is meaningful for sequence clips only. Multicam marks
+    /// are in group or assembly coordinates and need a group-aware source resolver.
+    private var markedRange: MulticamRange? {
+        guard !isMulticam, let markIn = editor.markIn, let markOut = editor.markOut,
+              let from = timelineRationalTime(markIn), let to = timelineRationalTime(markOut),
+              from < to else { return nil }
+        return .init(from: from, to: to)
+    }
+
+    private func showMarkedRangeSetup() {
+        guard let range = markedRange else { return }
+        do {
+            let segments = try controller.sourceSegments(for: range)
+            guard !segments.isEmpty else {
+                throw CutError(code: "transcript_range_unavailable",
+                               message: "The marked range contains no audio clips.")
+            }
+            let context = try controller.assetContext()
+            func resolvedPath(_ file: String) -> String {
+                CutProject.mediaURL(file, relativeTo: context).standardizedFileURL.resolvingSymlinksInPath().path
+            }
+            let grouped = Dictionary(grouping: segments, by: { resolvedPath($0.file) })
+            guard grouped.count == segments.count || grouped.values.allSatisfy({ $0.count == 1 }) else {
+                throw CutError(code: "transcript_range_ambiguous",
+                               message: "The marked range includes repeated portions of one source. Mark one clip at a time.")
+            }
+            showSetup(sourceRanges: Dictionary(uniqueKeysWithValues: segments.map { (resolvedPath($0.file), $0.sourceRange) }),
+                      status: "Preparing transcription for the marked range…")
+        } catch {
+            alert = error.localizedDescription
         }
     }
 
@@ -2233,11 +2269,14 @@ extension TranscriptPane {
 
     private func showSetup() { showSetup(targets: []) }
 
-    private func showSetup(targets: Set<TranscriptSetupTarget>) {
+    private func showSetup(targets: Set<TranscriptSetupTarget> = [],
+                           sourceRanges: [String: MulticamRange] = [:],
+                           status: String? = nil) {
         let defaults = sheetDefaults
+        if let status { self.status = status }
         sheet = TranscriptPaneSheet("Transcribe Audio", contentHasActions: true) {
             TranscriptJobSetup(controller: controller, targets: targets, defaults: defaults) { options, download in
-                _ = try controller.start(options: options, download: download)
+                _ = try controller.start(options: options, download: download, sourceRanges: sourceRanges)
                 sheet = nil
             }
         }

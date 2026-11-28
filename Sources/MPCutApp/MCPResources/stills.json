@@ -53,7 +53,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "soundtrack": {
           "type": "string",
@@ -108,7 +111,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -139,7 +145,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         }
       },
       "required": [
@@ -170,7 +179,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "duration": {
           "type": "string",
@@ -231,7 +243,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "path": {
           "type": "string",
@@ -376,7 +391,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "path": {
           "type": "string",
@@ -467,7 +485,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "space": {
           "type": "string",
@@ -574,7 +595,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "asset": {
           "type": "string",
@@ -710,7 +734,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "placement": {
           "type": "string",
@@ -746,7 +773,10 @@
         },
         "operation_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "asset": {
           "type": "string",

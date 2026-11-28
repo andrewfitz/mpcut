@@ -18,9 +18,59 @@ public struct TimelineOccurrence: Codable, Equatable, Sendable {
     public let assetID: String?
     public let angleOverride: String?
 
+    /// The persisted clip identity is exposed under the names used by the live
+    /// editor and export maps, so history responses can be joined to a current
+    /// timeline without guessing which ID namespace `id` belongs to.
+    public var documentID: String? { id }
+    public var clipID: String? { id }
+    public var occurrenceID: String? { id }
+
+    public init(index: Int, id: String?, input: MulticamRange?, output: MulticamRange,
+                file: String?, originalFile: String?, assetID: String?, angleOverride: String?) {
+        self.index = index
+        self.id = id
+        self.input = input
+        self.output = output
+        self.file = file
+        self.originalFile = originalFile
+        self.assetID = assetID
+        self.angleOverride = angleOverride
+    }
+
     private enum CodingKeys: String, CodingKey {
         case index, id, input, output, file
         case originalFile = "original_file", assetID = "asset_id", angleOverride = "angle_override"
+        case documentID = "document_id", clipID = "clip_id", occurrenceID = "occurrence_id"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try fields.decodeIfPresent(String.self, forKey: .id)
+            ?? fields.decodeIfPresent(String.self, forKey: .documentID)
+            ?? fields.decodeIfPresent(String.self, forKey: .clipID)
+            ?? fields.decodeIfPresent(String.self, forKey: .occurrenceID)
+        self.init(index: try fields.decode(Int.self, forKey: .index), id: id,
+                  input: try fields.decodeIfPresent(MulticamRange.self, forKey: .input),
+                  output: try fields.decode(MulticamRange.self, forKey: .output),
+                  file: try fields.decodeIfPresent(String.self, forKey: .file),
+                  originalFile: try fields.decodeIfPresent(String.self, forKey: .originalFile),
+                  assetID: try fields.decodeIfPresent(String.self, forKey: .assetID),
+                  angleOverride: try fields.decodeIfPresent(String.self, forKey: .angleOverride))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(index, forKey: .index)
+        try fields.encodeIfPresent(id, forKey: .id)
+        try fields.encodeIfPresent(input, forKey: .input)
+        try fields.encode(output, forKey: .output)
+        try fields.encodeIfPresent(file, forKey: .file)
+        try fields.encodeIfPresent(originalFile, forKey: .originalFile)
+        try fields.encodeIfPresent(assetID, forKey: .assetID)
+        try fields.encodeIfPresent(angleOverride, forKey: .angleOverride)
+        try fields.encodeIfPresent(documentID, forKey: .documentID)
+        try fields.encodeIfPresent(clipID, forKey: .clipID)
+        try fields.encodeIfPresent(occurrenceID, forKey: .occurrenceID)
     }
 
     func clipping(to requested: MulticamRange, clock: TimelineClock) throws -> Self? {

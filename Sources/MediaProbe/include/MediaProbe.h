@@ -227,6 +227,9 @@ void mp_probe_free(MPProbeResult *result);
 /* Continuous mono PCM on the indexed source clock. */
 typedef struct MPTranscriptPCM MPTranscriptPCM;
 MPTranscriptPCM *mp_transcript_pcm_open(const char *path, int64_t samples, int rate, int channel);
+/* As above, but frame timestamps are interpreted relative to source_origin. */
+MPTranscriptPCM *mp_transcript_pcm_open_at(const char *path, int64_t samples, int rate, int channel,
+                                           double source_origin);
 int mp_transcript_pcm_float(MPTranscriptPCM *pcm, const float *samples, int frames, int channels,
                             int rate, double start);
 int mp_transcript_decode(MPTranscriptPCM *pcm, const char *path, int stream, double origin, double duration,

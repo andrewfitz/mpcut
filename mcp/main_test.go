@@ -206,10 +206,36 @@ func TestTilesSchemaPinsEditorMutationsAndSelectsOneFileInput(t *testing.T) {
 	edit["expected_revision"] = 7
 	call("tiles_editor_feeds_rename", edit, true)
 
+	edit["operation_id"] = "x"
+	call("tiles_editor_feeds_rename", edit, false)
+
 	inspect := map[string]any{"operation_id": "25ff1106-d43f-4b88-8a38-2854769ad82d", "project_path": "/tmp/meeting.cut"}
 	call("tiles_file_inspect", inspect, true)
 	inspect["analysis_file"] = "/tmp/meeting.json"
 	call("tiles_file_inspect", inspect, false)
+}
+
+func TestEditAndReviewContractsReachEditor(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	session := connectSDKHost(t, ctx, socketPath(t), "2026-07-28")
+	defer session.Close()
+	const op = "25ff1106-d43f-4b88-8a38-2854769ad82d"
+	for tool, arguments := range map[string]map[string]any{
+		"scenes_editor_boundaries_list":    {"project_handle": "timeline"},
+		"timeline_item_split":              {"project_handle": "timeline", "expected_revision": 2, "operation_id": op, "space": "sequence", "time": "1001/30000"},
+		"timeline_editor_join_check":       {"project_handle": "timeline", "time": "1"},
+		"transcript_editor_speaker_rename": {"project_handle": "timeline", "expected_revision": 2, "expected_transcript_revision": 0, "result_id": "result", "operation_id": op, "speaker_id": "s1", "name": "Host"},
+	} {
+		result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: arguments})
+		if err != nil || result == nil || !result.IsError || len(result.Content) != 1 {
+			t.Fatalf("%s failed before the bridge: %v (%v)", tool, result, err)
+		}
+		content, ok := result.Content[0].(*mcp.TextContent)
+		if !ok || !strings.Contains(content.Text, `"code":"app_unavailable"`) {
+			t.Fatalf("%s rejected by helper: %+v", tool, result.Content[0])
+		}
+	}
 }
 
 func TestStillSchemaRejectsMixedPlacementFields(t *testing.T) {
@@ -218,7 +244,7 @@ func TestStillSchemaRejectsMixedPlacementFields(t *testing.T) {
 	session := connectSDKHost(t, ctx, socketPath(t), "2026-07-28")
 	defer session.Close()
 	arguments := map[string]any{
-		"project_handle": "timeline", "expected_revision": 0, "operation_id": "still-schema",
+		"project_handle": "timeline", "expected_revision": 0, "operation_id": "25ff1106-d43f-4b88-8a38-2854769ad82d",
 		"path": "/tmp/card.png", "space": "assembly", "at": "0", "duration": "1",
 	}
 	call := func() string {
@@ -279,7 +305,7 @@ func TestMulticamAudioSchemaReachesDesktop(t *testing.T) {
 		t.Run(tc.tool, func(t *testing.T) {
 			tc.fields["project_handle"] = "timeline"
 			tc.fields["expected_revision"] = 0
-			tc.fields["operation_id"] = "multicam-audio-schema"
+			tc.fields["operation_id"] = "25ff1106-d43f-4b88-8a38-2854769ad82d"
 			check := func(want string) {
 				t.Helper()
 				reply, err := session.CallTool(ctx, &mcp.CallToolParams{Name: tc.tool, Arguments: tc.fields})

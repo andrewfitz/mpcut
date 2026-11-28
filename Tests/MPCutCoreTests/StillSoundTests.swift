@@ -1,4 +1,6 @@
 import AVFoundation
+import CoreGraphics
+import ImageIO
 import XCTest
 @testable import MPCutCore
 
@@ -19,6 +21,18 @@ final class StillSoundTests: XCTestCase {
 
     private func run(_ helper: URL, _ arguments: [String], in folder: URL) throws {
         try ReencodeEngine().runHelper(helper, arguments: arguments, in: folder)
+    }
+
+    private func writeBluePNG(to url: URL, width: Int = 96, height: Int = 64) throws {
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                bytesPerRow: width * 4, space: colorSpace,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
     }
 
     func testSoundtrackEncodersRetainNativeSamplesAndRefuseUnrepresentablePrecision() throws {
@@ -325,21 +339,23 @@ final class StillSoundTests: XCTestCase {
             try run(helper, ["-f", "lavfi", "-i", "color=s=96x64:r=30:d=2",
                              "-f", "lavfi", "-i", "sine=f=500:r=48000:d=2",
                              "-itsoffset", "0.125", "-f", "lavfi", "-i", "sine=f=900:r=48000:d=1.875",
-                             "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:v", "h264_videotoolbox", "-allow_sw", "1",
+                             "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:v", "h264_videotoolbox", "-allow_sw", "1", "-g", "1",
                              "-c:a", "aac", "-movie_timescale", "705600000", "-timecode", "01:00:00:00",
                              source.path], in: folder)
             let clip = CutSequenceClip(id: "take", file: source.lastPathComponent, from: .zero, to: t(2),
                                        originalFile: "original.mov", replacementNames: [1: "Microphone"])
-            let asset = StillAsset(id: "photo", file: "offline.png", displayName: "Photo", fingerprint: "offline")
+            let image = folder.appendingPathComponent("title.png")
+            try writeBluePNG(to: image)
+            let fingerprint = try StillImage.inspectAndFingerprint(image).fingerprint
+            let asset = StillAsset(id: "photo", file: image.lastPathComponent, displayName: "Photo", fingerprint: fingerprint)
             let replacement = StillReplacement(id: "cover", assetID: asset.id, coverage:
                 .sequence([StillReplacementFragment(clipID: clip.id, range: MulticamRange(from: t(11, 30), to: t(7, 10)))]))
             let project = CutProject.stillSequence(StillSequenceProject(items: [.source(clip)],
                                                                        stillAssets: [asset], stillReplacements: [replacement]))
             let document = folder.appendingPathComponent("show.cut")
-            XCTAssertThrowsError(try StillExportPlanner().resolve(project, relativeTo: document, mode: .smart,
-                                                                 container: "mov")) {
-                XCTAssertEqual(($0 as? CutError)?.code, "unsupported_still_ancillary_track")
-            }
+            let picturePlan = try StillExportPlanner().resolve(project, relativeTo: document, mode: .smart,
+                                                                container: "mov")
+            XCTAssertTrue(picturePlan.report.picture.contains { $0.action == .generateStill })
             let planner = StillSoundPlanner()
             let plan = try planner.resolve(project, relativeTo: document,
                                            timeline: project.resolveStills(), tracks: .audio, audioStream: nil,

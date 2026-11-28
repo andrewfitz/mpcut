@@ -391,7 +391,6 @@ final class TimelineScrollView: NSScrollView {
         updatePlayhead()
         surface.window?.invalidateCursorRects(for: surface)
         surface.updateTimelineOverlay()
-        surface.needsDisplay = true
     }
 
     func resizeDocument() {
@@ -632,6 +631,18 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
         let enabled: Bool
     }
 
+    private struct WaveformPathKey: Hashable {
+        let sourceID: UUID
+        let surface: WaveformSurface
+        let area: CGRect
+        let sourceStart: Double
+        let pointsPerSecond: CGFloat
+        let displayScale: CGFloat
+        let dirty: Range<CGFloat>
+        let detail: ObjectIdentifier?
+        let revision: Int
+    }
+
     private struct VisibleFilmstripTile {
         let rect: NSRect
         let key: ThumbnailKey
@@ -784,6 +795,8 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
     private var thumbnailRequests: ArraySlice<ThumbnailKey> = []
     private var thumbnailTask: Task<Void, Never>?
     private var activeThumbnail: ThumbnailKey?
+    private var waveformPathCache: [WaveformPathKey: CGPath] = [:]
+    private var waveformPathOrder = RecentKeys<WaveformPathKey>(limit: 96)
     private var accessibleClips: [UUID: AccessibleClip] = [:]
     private let accessibleRuler = AccessibleRuler()
 
@@ -1212,7 +1225,8 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
         fill(dirtyRect, NSColor.controlBackgroundColor)
         if !timeline.assemblyAssets.isEmpty {
             let top = tileLaneBottom + 1
-            fill(NSRect(x: 0, y: top, width: bounds.width, height: 1), .separatorColor)
+            let assemblySeparator = NSRect(x: 0, y: top, width: bounds.width, height: 1).intersection(dirtyRect)
+            if !assemblySeparator.isEmpty { fill(assemblySeparator, .separatorColor) }
             for asset in timeline.assemblyAssets {
                 let left = x(at: asset.interval.from.seconds)
                 let right = x(at: asset.interval.to.seconds, preceding: true)
@@ -1230,9 +1244,14 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
                 NSGraphicsContext.restoreGraphicsState()
             }
         }
-        fill(NSRect(x: 0, y: laneTop - 2, width: bounds.width, height: laneHeight + 4),
-             NSColor.labelColor.withAlphaComponent(0.055))
-        fill(NSRect(x: 0, y: laneTop - 3, width: bounds.width, height: 1), .separatorColor)
+        let laneBackground = NSRect(x: 0, y: laneTop - 2, width: bounds.width, height: laneHeight + 4)
+            .intersection(dirtyRect)
+        if !laneBackground.isEmpty {
+            fill(laneBackground, NSColor.labelColor.withAlphaComponent(0.055))
+        }
+        let laneSeparator = NSRect(x: 0, y: laneTop - 3, width: bounds.width, height: 1)
+            .intersection(dirtyRect)
+        if !laneSeparator.isEmpty { fill(laneSeparator, .separatorColor) }
 
         drawTileLaneBackground(dirtyRect)
         let waveformOnly = waveformHeight > 0 && dirtyRect.minY >= waveformTop && dirtyRect.maxY <= waveformTop + waveformHeight
@@ -1512,17 +1531,21 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
         let area = lane.intersection(visible)
         let repaint = area.intersection(dirty)
         guard !repaint.isEmpty, needsToDraw(repaint) else { return }
-        fill(area, .controlBackgroundColor)
+        // Scrolling exposes only a narrow strip. Keep the existing backing store outside
+        // that strip so an exposed-area repaint does not erase and rebuild the whole lane.
+        fill(repaint, .controlBackgroundColor)
         let scale = self.scale
         let from = sourceStart + (area.minX - lane.minX) / scale
         let to = sourceStart + (area.maxX - lane.minX) / scale
         let pauses = timeline?.waveformPauses[sourceID] ?? []
         for pause in pauses[pauses.lowerBound { $0.to.seconds > from }...] {
             if pause.from.seconds >= to { break }
-            let left = max(area.minX, lane.minX + (pause.from.seconds - sourceStart) * scale)
-            let right = min(area.maxX, lane.minX + (pause.to.seconds - sourceStart) * scale)
-            fill(NSRect(x: left, y: lane.minY, width: right - left, height: lane.height),
-                 NSColor.systemTeal.withAlphaComponent(0.20))
+            let left = max(repaint.minX, lane.minX + (pause.from.seconds - sourceStart) * scale)
+            let right = min(repaint.maxX, lane.minX + (pause.to.seconds - sourceStart) * scale)
+            if right > left {
+                fill(NSRect(x: left, y: lane.minY, width: right - left, height: lane.height),
+                     NSColor.systemTeal.withAlphaComponent(0.20))
+            }
         }
         let backing = window?.backingScaleFactor ?? 2
         let store = timeline?.envelopeStore
@@ -1538,19 +1561,41 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
             let sampledStart = max(from, Double(wave?.count ?? 0) / Double(AudioWaveform.rate))
             if let sampled, sampledStart < to {
                 let left = area.minX + (sampledStart - from) * scale
-                let sampledArea = CGRect(x: left, y: area.minY, width: area.maxX - left, height: area.height)
-                let path = WaveformDrawing.sparsePath(sampled, in: sampledArea, sourceStart: sampledStart, pointsPerSecond: scale)
-                NSColor.systemTeal.withAlphaComponent(0.45).setFill()
-                NSBezierPath(cgPath: path).fill()
-                if !path.isEmpty, area.maxX - path.boundingBox.minX > 95 {
-                    label("Sampled audio", at: CGPoint(x: path.boundingBox.minX + 4, y: lane.minY + 1),
-                          font: .systemFont(ofSize: 9), color: .secondaryLabelColor)
+                if left < repaint.maxX {
+                    let sampledArea = CGRect(x: left, y: area.minY,
+                                             width: area.maxX - left, height: area.height)
+                    let path = WaveformDrawing.sparsePath(sampled, in: sampledArea, sourceStart: sampledStart, pointsPerSecond: scale)
+                    NSGraphicsContext.saveGraphicsState()
+                    NSBezierPath(rect: repaint).addClip()
+                    NSColor.systemTeal.withAlphaComponent(0.45).setFill()
+                    NSBezierPath(cgPath: path).fill()
+                    NSGraphicsContext.restoreGraphicsState()
+                    if !path.isEmpty, area.maxX - path.boundingBox.minX > 95 {
+                        label("Sampled audio", at: CGPoint(x: path.boundingBox.minX + 4, y: lane.minY + 1),
+                              font: .systemFont(ofSize: 9), color: .secondaryLabelColor)
+                    }
                 }
             }
         }
-        let path = WaveformDrawing.timelinePath(in: CGRect(x: area.minX, y: lane.minY, width: area.width, height: lane.height),
-            sourceStart: from, pointsPerSecond: scale, displayScale: backing, detail: detail,
-            coarse: wave, dirtyX: repaint.minX..<repaint.maxX)
+        let pathArea = CGRect(x: area.minX, y: lane.minY, width: area.width, height: lane.height)
+        let dirtyRange = repaint.minX..<repaint.maxX
+        let pathKey = WaveformPathKey(sourceID: sourceID, surface: surface, area: pathArea,
+                                      sourceStart: from, pointsPerSecond: scale, displayScale: backing,
+                                      dirty: dirtyRange, detail: detail.map(ObjectIdentifier.init),
+                                      revision: timeline?.waveformRevision ?? 0)
+        let path: CGPath
+        if let cached = waveformPathCache[pathKey] {
+            path = cached
+            _ = waveformPathOrder.use(pathKey)
+        } else {
+            path = WaveformDrawing.timelinePath(in: pathArea, sourceStart: from, pointsPerSecond: scale,
+                                                displayScale: backing, detail: detail, coarse: wave,
+                                                dirtyX: dirtyRange, gridOrigin: lane.minX)
+            waveformPathCache[pathKey] = path
+            if let oldest = waveformPathOrder.use(pathKey) {
+                waveformPathCache[oldest] = nil
+            }
+        }
         NSColor.systemTeal.withAlphaComponent(0.9).setFill()
         NSBezierPath(cgPath: path).fill()
     }
@@ -1573,16 +1618,8 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
                               height: filmstrip.height + waveformHeight)
             let area = lane.intersection(visible)
             if !area.isEmpty, needsToDraw(area) {
-                fill(area, .controlBackgroundColor)
-                let sourceStart = position.displayFrom
-                let backing = window?.backingScaleFactor ?? 2
-                let detail = timeline?.envelopeStore?.envelope(for: position.clip.sourceID, surface: .timeline(position.clip.id),
-                    from: sourceStart + (area.minX - lane.minX) / scale, to: sourceStart + (area.maxX - lane.minX) / scale,
-                    pixels: Int(ceil(area.width * backing)))
-                WaveformDrawing.draw(in: lane, visible: area, seconds: sourceStart..<position.displayTo, scale: backing,
-                                     detail: detail, coarse: timeline?.waveforms[position.clip.sourceID],
-                                     pauses: timeline?.waveformPauses[position.clip.sourceID] ?? [], color: .systemTeal,
-                                     dirty: dirty)
+                drawWaveform(sourceID: position.clip.sourceID, surface: .timeline(position.clip.id), lane: lane,
+                             sourceStart: position.displayFrom, visible: visible, dirty: dirty)
             }
         } else {
             if !waveformOnly, filmstrip.intersects(dirty) {
@@ -2054,6 +2091,34 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
         }
         guard let timeline, timeline.allowsClipEdits else { return }
         let visible = visibleRect
+        let clipCursor: NSCursor
+        switch interaction {
+        case .clip, .reorder:
+            clipCursor = .closedHand
+        default:
+            clipCursor = .openHand
+        }
+        let visibleStart = stripTime(at: visible.minX)
+        let visibleEnd = stripTime(at: visible.maxX)
+        let firstVisible = firstClipIndex { $0.stripEnd > visibleStart }
+        for index in firstVisible..<positions.count {
+            let position = position(at: index)
+            if position.stripStart >= visibleEnd { break }
+            guard !position.clip.isGap else { continue }
+            let bodyBottom: CGFloat
+            if waveformHeight > 0 {
+                bodyBottom = waveformTop
+            } else if timeline.showsSourceRuler && !position.clip.isStill {
+                bodyBottom = sourceRulerTop
+            } else {
+                bodyBottom = laneTop + laneHeight
+            }
+            let fullRect = clipRect(position)
+            let body = NSRect(x: fullRect.minX, y: fullRect.minY, width: fullRect.width,
+                              height: max(0, bodyBottom - fullRect.minY))
+            let rect = body.intersection(visible)
+            if !rect.isEmpty { addCursorRect(rect, cursor: clipCursor) }
+        }
         func registerGrips(at index: Int) {
             let position = position(at: index)
             let rect = clipRect(position)
@@ -2197,6 +2262,8 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
         case .clip(let id):
             timeline.onSelect(id)
             interaction = .clip(id, event.locationInWindow)
+            NSCursor.closedHand.set()
+            window?.invalidateCursorRects(for: self)
         case .trim(let index, let edge):
             let position = position(at: index)
             let sourceTime = edge == .start ? position.sourceStart : position.sourceEnd
@@ -2239,6 +2306,8 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
             let point = event.locationInWindow
             guard abs(point.x - down.x) > 4 || abs(point.y - down.y) > 5 else { return }
             self.interaction = .reorder(id)
+            NSCursor.closedHand.set()
+            window?.invalidateCursorRects(for: self)
         }
         startEdgeScroll(at: event.locationInWindow, external: false)
         updateInternalDrag(at: event.locationInWindow)
@@ -2368,11 +2437,13 @@ final class TimelineSurface: NSView, NSViewToolTipOwner {
     }
 
     private func clearInteraction() {
+        let hadInteraction = interaction != nil
         let wasSelectingRange: Bool
         if case .range = interaction { wasSelectingRange = true }
         else { wasSelectingRange = false }
         if case .seek = interaction { timeline?.onEndScrub() }
         interaction = nil
+        if hadInteraction { window?.invalidateCursorRects(for: self) }
         previewRange = nil
         lastTrimTarget = nil
         lastSeekTarget = nil

@@ -127,3 +127,51 @@ func TestReviewFrameBatchLabelsEachImage(t *testing.T) {
 		t.Fatal("accepted a picture wider than the largest review edge")
 	}
 }
+
+func TestReviewFrameContactSheetUsesOneTopLevelImage(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := jpeg.Encode(&encoded, image.NewGray(image.Rect(0, 0, 16, 8)), nil); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"view":          "source",
+		"contact_sheet": true,
+		"jpeg":          encoded.Bytes(),
+		"width":         16,
+		"height":        8,
+		"frames": []map[string]any{
+			{"space": "source", "time": "0", "width": 8, "height": 4},
+			{"space": "source", "time": "1/2", "width": 8, "height": 4},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := socketPath(t)
+	listener := listenForEditor(t, path)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		var req request
+		if err := json.NewDecoder(conn).Decode(&req); err == nil {
+			_ = json.NewEncoder(conn).Encode(map[string]json.RawMessage{"result": raw})
+		}
+	}()
+	result, err := callEditor(t.Context(), path, "review_editor_frame_read", json.RawMessage(`{"times":["0","1/2"],"space":"source","contact_sheet":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	metadata, ok := result.StructuredContent.(json.RawMessage)
+	if !ok || bytes.Contains(metadata, []byte(`"jpeg"`)) {
+		t.Fatalf("contact-sheet metadata retained JPEG payload: %s", metadata)
+	}
+	if len(result.Content) != 2 {
+		t.Fatalf("expected metadata and one contact-sheet image, got %d blocks", len(result.Content))
+	}
+	if block, ok := result.Content[1].(*mcp.ImageContent); !ok || block.MIMEType != "image/jpeg" || !bytes.Equal(block.Data, encoded.Bytes()) {
+		t.Fatal("missing contact-sheet JPEG content")
+	}
+}

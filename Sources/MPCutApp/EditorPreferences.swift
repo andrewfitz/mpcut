@@ -222,7 +222,6 @@ final class EditorPreferences: ObservableObject {
     static let draftRetentionRange = 0...365
     /// The most characters of filler terms agents may store, which the Settings field keeps to as well.
     static let fillerTermsMaximumLength = 4_096
-
     @Published private var storedHistoryLimit = 50
     var historyLimit: Int {
         get { storedHistoryLimit }

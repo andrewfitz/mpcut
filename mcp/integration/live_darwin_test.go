@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -155,9 +157,19 @@ func TestLiveBundle(t *testing.T) {
 			t.Fatalf("test app no longer owns socket: pid=%d err=%v", pid, err)
 		}
 	}
+	// Named fixtures keep the same retry UUID across calls.
+	operationIDs := map[string]string{}
+	uuidPattern := regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	rawCall := func(t *testing.T, name string, args object) *mcp.CallToolResult {
 		t.Helper()
 		requireSocketOwner(t)
+		if label, ok := args["operation_id"].(string); ok && !uuidPattern.MatchString(label) {
+			if operationIDs[label] == "" {
+				operationIDs[label] = fileOperationID()
+			}
+			args = maps.Clone(args)
+			args["operation_id"] = operationIDs[label]
+		}
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
 		if err != nil {
 			t.Fatalf("%s transport: %v", name, err)

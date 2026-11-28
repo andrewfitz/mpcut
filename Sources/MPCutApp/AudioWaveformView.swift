@@ -8,15 +8,19 @@ enum WaveformDrawing {
     /// or once per source bin when the display is finer than the available data.
     static func timelinePath(in area: CGRect, sourceStart: Double, pointsPerSecond: CGFloat,
                              displayScale: CGFloat, detail: DisplayEnvelope?, coarse: AudioWaveform?,
-                             dirtyX: Range<CGFloat>? = nil) -> CGPath {
+                             dirtyX: Range<CGFloat>? = nil, gridOrigin: CGFloat? = nil) -> CGPath {
         let path = CGMutablePath()
-        guard area.width > 0, area.height > 0, detail != nil || coarse != nil else { return path }
+        guard area.width > 0, area.height > 0, pointsPerSecond > 0, displayScale > 0,
+              detail != nil || coarse != nil else { return path }
         let pixel = 1 / displayScale
         let bin = detail?.secondsPerBin ?? 1 / Double(AudioWaveform.rate)
         let step = max(detail == nil ? 1 : pixel, bin * pointsPerSecond)
-        // Keep the viewport's sampling grid and include the neighbors that connect across the repaint edges.
-        let first = max(0, floor(((dirtyX?.lowerBound ?? area.minX) - area.minX) / step) - 1)
-        let last = min(ceil(area.width / step), ceil(((dirtyX?.upperBound ?? area.maxX) - area.minX) / step) + 1)
+        // Anchor the sampling grid to the clip. A scrolling viewport must not move the
+        // columns, otherwise the same source samples can jump between pixels while scrolling.
+        let origin = gridOrigin ?? area.minX
+        let first = floor(((dirtyX?.lowerBound ?? area.minX) - origin) / step) - 1
+        let last = min(ceil((area.maxX - origin) / step),
+                       ceil(((dirtyX?.upperBound ?? area.maxX) - origin) / step) + 1)
         guard first < last else { return path }
         let amplitude = max(0, area.height / 2 - 2)
         func y(_ value: Float) -> CGFloat {
@@ -35,9 +39,12 @@ enum WaveformDrawing {
         }
         var column = first
         while column < last {
-            let left = area.minX + column * step
-            let right = min(area.maxX, area.minX + (column + 1) * step)
-            guard left < right else { break }
+            let left = max(area.minX, origin + column * step)
+            let right = min(area.maxX, origin + (column + 1) * step)
+            if left >= right {
+                column += 1
+                continue
+            }
             let from = sourceStart + (left - area.minX) / pointsPerSecond
             let to = sourceStart + (right - area.minX) / pointsPerSecond
             let levels = detail?.range(from: from, to: to) ?? coarse?.peak(from: from, to: to).map { (-$0, $0) }
@@ -56,7 +63,7 @@ enum WaveformDrawing {
             }
             column += 1
         }
-        close(at: min(area.maxX, area.minX + last * step))
+        close(at: min(area.maxX, origin + last * step))
         return path
     }
 
@@ -97,14 +104,19 @@ enum WaveformDrawing {
         let pixel = 1 / max(scale, 1)
         let amp = rect.height * 0.465
         let line = CGMutablePath()
-        // Retain the visible area's sampling grid during a partial repaint.
-        var column = max(0, floor((repaint.minX - area.minX) / pixel) - 1)
-        let end = min(ceil(area.width / pixel), ceil((repaint.maxX - area.minX) / pixel) + 1)
+        // Keep the clip's sampling grid during a partial repaint. The viewport can move
+        // independently of the clip, so anchoring this to `area` would make the waveform shimmer.
+        var column = floor((repaint.minX - rect.minX) / pixel) - 1
+        let end = min(ceil((rect.maxX - rect.minX) / pixel),
+                      ceil((repaint.maxX - rect.minX) / pixel) + 1)
         var previous: (bottom: CGFloat, top: CGFloat)?
         while column < end {
-            let left = area.minX + column * pixel
-            let right = min(area.minX + (column + 1) * pixel, area.maxX)
-            guard left < right else { break }
+            let left = max(area.minX, rect.minX + column * pixel)
+            let right = min(rect.minX + (column + 1) * pixel, area.maxX)
+            if left >= right {
+                column += 1
+                continue
+            }
             let from = time(left), to = time(right)
             let levels = detail?.range(from: from, to: to) ?? coarse?.peak(from: from, to: to).map { (-$0, $0) }
             if let (low, high) = levels {

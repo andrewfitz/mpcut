@@ -40,7 +40,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "id": {
           "type": "string",
@@ -112,7 +114,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "id": {
           "type": "string",
@@ -151,7 +155,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "Unique mutation ID. Reuse only for an identical retry."
+          "description": "UUID for this operation. Reuse it for an identical retry.",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "from": {
           "type": "string",

@@ -201,7 +201,7 @@ final class MCPFileJobTests: XCTestCase {
 
     func testMulticamProgramReplacementSchemaKeepsLegacyRequests() throws {
         let schemas = try MCPSchemas.loaded.get()
-        let base: [String: Any] = ["project_handle": "test", "expected_revision": 0, "operation_id": "replace"]
+        let base: [String: Any] = ["project_handle": "test", "expected_revision": 0, "operation_id": UUID().uuidString]
         let tool = "multicam_program_audio_set"
         var arguments = base
         arguments["mode"] = "follow"

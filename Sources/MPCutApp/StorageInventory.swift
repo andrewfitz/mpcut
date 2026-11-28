@@ -43,10 +43,11 @@ enum StoreKind: String, CaseIterable, Sendable {
 struct StorageLocations: Sendable {
     var generatedStills: URL?
     var transcriptRecognition: URL?
-    /// The desktop's job folder inside the drafts folder, then the CLI's.
+    /// The desktop's job folder inside the legacy recovery directory, then the CLI's.
     var transcriptJobs: [URL]
     var untitledDrafts: URL
     var agentReceipts: URL
+    var legacyUntitledDrafts: URL? = nil
 
     /// Resolved without creating any folder, so a store not created yet shows as such; once per process, because the
     /// Settings window is rebuilt often and its usage list keeps the locations it started with.
@@ -54,14 +55,15 @@ struct StorageLocations: Sendable {
              transcriptRecognition: try? TranscriptRecognitionStore.defaultLocation(),
              transcriptJobs: [LiveTranscriptController.jobsDirectory, TranscriptJobStore.defaultDirectory],
              untitledDrafts: ProjectDraft.autosaveDirectory,
-             agentReceipts: MCPFileReceipts.standalone.root)
+             agentReceipts: MCPFileReceipts.standalone.root,
+             legacyUntitledDrafts: ProjectDraft.legacyAutosaveDirectory)
 
     func urls(for kind: StoreKind) -> [URL] {
         switch kind {
         case .generatedStills: [generatedStills].compactMap { $0 }
         case .transcriptRecognition: [transcriptRecognition].compactMap { $0 }
         case .transcriptJobs: transcriptJobs
-        case .untitledDrafts: [untitledDrafts]
+        case .untitledDrafts: [untitledDrafts, legacyUntitledDrafts].compactMap { $0 }
         case .suggestedCameras: []
         case .agentReceipts: [agentReceipts]
         }
@@ -89,8 +91,9 @@ enum StorageInventory {
             return Int64(defaults?.data(forKey: suggestedCamerasKey)?.count ?? 0)
         case .untitledDrafts:
             // The desktop's transcript jobs are counted under their own store.
-            return try StoreMeasurement.allocatedBytes(at: locations.untitledDrafts, excluding: [draftJobsName],
-                                                       cancelled: cancelled)
+            return try locations.urls(for: kind).reduce(Int64.zero) {
+                $0 + (try StoreMeasurement.allocatedBytes(at: $1, excluding: [draftJobsName], cancelled: cancelled))
+            }
         default:
             return try locations.urls(for: kind).reduce(Int64.zero) {
                 $0 + (try StoreMeasurement.allocatedBytes(at: $1, cancelled: cancelled))

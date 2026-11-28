@@ -278,12 +278,16 @@ public enum MulticamSync {
                     if measuredEnds { drift = change }
                 }
             }
-            let alreadyAligned: Bool
-            if let match = matches.first {
-                alreadyAligned = match.offset == currentOffset
-            } else {
-                alreadyAligned = metadataOffset == currentOffset
+            // Metadata and waveform clocks can use different exact rational
+            // denominators even when they agree to a frame. Treat that as an
+            // alignment instead of reporting an unnecessary waveform failure.
+            let alignmentTolerance = 1.0 / max(1.0, referenceMedia.videoStream?.frameRate.seconds ?? 24.0)
+            func agrees(_ candidate: RationalTime?) -> Bool {
+                guard let candidate else { return false }
+                return abs(candidate.seconds - currentOffset.seconds) <= alignmentTolerance
             }
+            let alreadyAligned = agrees(matches.first?.offset) || agrees(metadataOffset)
+            if alreadyAligned, matches.isEmpty { waveIssue = nil }
             return Suggestion(sourceID: source.id, currentOffset: currentOffset, stamp: targetStamp,
                               metadataOffset: metadataOffset, metadataIssue: stampIssue, audioStream: targetStream,
                               waveformOffset: matches.first?.offset, waveformIssue: waveIssue, matches: matches, drift: drift,

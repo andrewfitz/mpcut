@@ -5,7 +5,7 @@ import MPCutCore
 
 struct TranscriptCLI {
     enum Operation: String, CaseIterable {
-        case capabilities, tracks, prepareSession = "prepare-session", status, cancel, retry, runJob = "run-job"
+        case capabilities, tracks, prepareSession = "prepare-session", ensure = "ensure-transcribed", status, cancel, retry, runJob = "run-job"
         case listJobs, reconcile
         case `import`, inspect, bind, detach, read, search, locate, export
         case compare, alignScript = "align-script", suggest, correct, select, plan, apply, queue
@@ -24,6 +24,10 @@ struct TranscriptCLI {
             case .prepareSession:
                 return target.union(["job_directory", "operation_id", "engine", "model", "language", "expected_speakers",
                                      "diarization", "selected_tracks", "options", "policy", "progress"])
+            case .ensure:
+                return target.union(["job_directory", "operation_id", "engine", "model", "language", "expected_speakers",
+                                     "diarization", "selected_tracks", "options", "policy", "progress", "download",
+                                     "from", "to", "source_ranges"])
             case .runJob: return job.union(["progress", "download"])
             case .status, .cancel: return job
             case .retry: return job.union(["progress", "project_path"])
@@ -65,7 +69,7 @@ struct TranscriptCLI {
     private static let intFields: Set<String> = ["expected_speakers", "audio_stream_index", "channel", "assembly_index",
                                                   "offset", "limit", "context_words", "start_frame_nudge", "end_frame_nudge"]
     private static let arrayFields: Set<String> = ["selected_tracks", "filler_terms"]
-    private static let complexFields: Set<String> = ["bindings", "change", "record", "selection", "request",
+    private static let complexFields: Set<String> = ["bindings", "change", "record", "selection", "request", "source_ranges",
                                                       "plan", "options", "revision", "selections", "expected_attachment_results"]
     init(_ tokens: [String]) throws {
         var tokens = tokens.filter { $0 != "--json" }.makeIterator()
@@ -570,6 +574,10 @@ private struct TranscriptCLIResult: Encodable {
         case historyAction = "history_action"
         case name
         case unboundTracks = "unbound_tracks"
+        case boundaries
+        case affectedOccurrences = "affected_occurrences"
+        case previousDuration = "previous_duration"
+        case duration
     }
     let ok = true
     var project: String?
@@ -579,6 +587,10 @@ private struct TranscriptCLIResult: Encodable {
     var historyAction: String?
     var name: String?
     var unboundTracks: [String]?
+    var boundaries: [TranscriptEditBoundary]?
+    var affectedOccurrences: [String]?
+    var previousDuration: RationalTime?
+    var duration: RationalTime?
 }
 
 private struct TranscriptCLIInspection: Encodable {
@@ -806,7 +818,7 @@ private extension TranscriptCLIRequest {
 
 extension TranscriptCLI {
     func run(json: Bool, useSidecar: Bool, interruption: Interruption) throws {
-        let writeSidecar = useSidecar && [.runJob, .prepareSession, .retry, .import].contains(operation)
+        let writeSidecar = useSidecar && [.runJob, .prepareSession, .ensure, .retry, .import].contains(operation)
         try AnalysisSidecar.$automaticWritesEnabled.withValue(writeSidecar) {
             try AnalysisSidecar.$readsEnabled.withValue(useSidecar) {
                 let input = try request(interruption: interruption)
@@ -823,7 +835,7 @@ extension TranscriptCLI {
         }
         try interruption.check()
         switch operation {
-        case .capabilities, .tracks, .prepareSession, .status, .cancel, .retry, .runJob, .listJobs, .reconcile:
+        case .capabilities, .tracks, .prepareSession, .ensure, .status, .cancel, .retry, .runJob, .listJobs, .reconcile:
             try runJob(request, json: json, interruption: interruption)
             return
         case .import:
@@ -1210,13 +1222,17 @@ extension TranscriptCLI {
             var snapshot = plan.snapshot
             snapshot.transcripts = loaded.project.transcripts
             try loaded.save(snapshot, to: destination, snapshot: true, interruption: interruption)
-            result = .init(project: destination.url.path, name: edit.name)
+            result = .init(project: destination.url.path, name: edit.name,
+                           boundaries: report.boundaries, affectedOccurrences: report.affectedOccurrences,
+                           previousDuration: report.previousDuration, duration: report.duration)
         } else {
             let commit = try plan.apply(to: loaded.project, revision: revision)
             try loaded.save(commit.project, to: destination, change: commit.undo, interruption: interruption)
             let saved = try TranscriptCLIProject(url: destination.url)
             result = try .init(project: destination.url.path, revision: saved.revision(saved.attachment(attachment.id)),
-                               historyAction: commit.undo?.action)
+                               historyAction: commit.undo?.action, boundaries: report.boundaries,
+                               affectedOccurrences: report.affectedOccurrences,
+                               previousDuration: report.previousDuration, duration: report.duration)
         }
         try writeJSON(result, pretty: !json, checkCancellation: false)
     }
@@ -1282,6 +1298,66 @@ private extension TranscriptCLI {
             }
             let result = try retry(record, in: loaded, store: store, interruption: interruption, progress: progress)
             try writeJSON(TranscriptPreparation(result), pretty: !json)
+        case .ensure:
+            let loaded = try loadProject(request)
+            let options = try jobOptions(request)
+            let operationID = try request.optional("operation_id", UUID.self) ?? UUID()
+            let policy = try request.optional("policy", TranscriptJobPolicy.self) ?? .reuse
+            var sourceRanges = try request.optional("source_ranges", [String: MulticamRange].self) ?? [:]
+            let from = try request.time("from")
+            let to = try request.time("to")
+            if let from, let to {
+                guard sourceRanges.isEmpty else {
+                    throw CLIError("invalid_arguments", "Use source_ranges or from/to, not both.")
+                }
+                let timeline = MulticamRange(from: from, to: to)
+                for segment in try TranscriptRangeResolver.resolve(timeline, in: loaded.project) {
+                    let source = try CutProject.checkedMediaURL(segment.file, relativeTo: loaded.url)
+                        .standardizedFileURL.resolvingSymlinksInPath()
+                    if let previous = sourceRanges[source.path] {
+                        sourceRanges[source.path] = .init(from: min(previous.from, segment.sourceRange.from),
+                                                         to: max(previous.to, segment.sourceRange.to))
+                    } else {
+                        sourceRanges[source.path] = segment.sourceRange
+                    }
+                }
+            } else if from != nil || to != nil {
+                throw CLIError("invalid_arguments", "Supply both --from and --to for a transcript range.")
+            }
+            let ensure = try store.ensureTranscribed(
+                project: loaded.project,
+                documentID: loaded.url.resolvingSymlinksInPath().path,
+                relativeTo: loaded.url,
+                request: .init(sourceRanges: sourceRanges, options: options),
+                operationID: operationID,
+                policy: policy,
+                cancelled: { !interruption.isActive },
+                progress: progress
+            )
+            let download = try request.optional("download", Bool.self) ?? false
+            var excluded = AnalysisSidecar.excludedSources
+            excluded.formUnion(loaded.media.sidecarExclusions(relativeTo: loaded.url))
+            let final = try AnalysisSidecar.$excludedSources.withValue(excluded) {
+                try store.run(ensure.jobID, download: download,
+                              interrupted: { !interruption.isActive }, progress: progress)
+            }
+            struct Reply: Encodable {
+                let ok = true
+                let jobID: UUID
+                let state: TranscriptJobState
+                let sourceRanges: [String: MulticamRange]
+                let message: String?
+
+                private enum CodingKeys: String, CodingKey {
+                    case ok
+                    case jobID = "job_id"
+                    case state
+                    case sourceRanges = "source_ranges"
+                    case message
+                }
+            }
+            try writeJSON(Reply(jobID: ensure.jobID, state: final.state,
+                                sourceRanges: ensure.sourceRanges, message: final.message), pretty: !json)
         case .runJob, .status, .cancel, .retry:
             let id = try request.required("job_id", UUID.self)
             switch operation {

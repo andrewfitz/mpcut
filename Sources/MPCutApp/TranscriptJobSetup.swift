@@ -18,6 +18,12 @@ struct TranscriptSetupTarget: Hashable {
 struct TranscriptSetupRequest: Equatable {
     let id = UUID()
     let targets: Set<TranscriptSetupTarget>
+    let sourceRanges: [String: MulticamRange]
+
+    init(targets: Set<TranscriptSetupTarget>, sourceRanges: [String: MulticamRange] = [:]) {
+        self.targets = targets
+        self.sourceRanges = sourceRanges
+    }
 }
 
 struct TranscriptJobSetup: View {

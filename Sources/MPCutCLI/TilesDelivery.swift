@@ -58,6 +58,7 @@ extension TilesCLI {
             } else {
                 document = try request.url("project_path")
                 project = try CutProject.load(from: document)
+                sourceID = canonicalTileSourceID(sourceID, in: project)
             }
             plan = try SidecarLocations.$projectURL.withValue(document) {
                 try TilesISODelivery.plan(project: project, document: document, sourceID: sourceID,

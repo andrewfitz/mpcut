@@ -248,7 +248,48 @@ final class LiveTranscriptTests: XCTestCase {
                                                         session: session, checkAccess: {})
         let selection = resolved?["selection"] as? [String: Any]
         XCTAssertEqual(selection?["attachment_id"] as? String, second.id)
-        let address: [String: Any] = ["first_word_id": word.wordID, "first_occurrence_id": word.id]
+        let args: [String: Any] = ["attachment_id": second.id, "limit": 2]
+        let read = try await registry.mcpTranscript(tool: "transcript_editor_words_read", arguments: args,
+                                                    session: session, checkAccess: {})
+        let row = try XCTUnwrap((read?["items"] as? [[String: Any]])?.first)
+        XCTAssertNil(read?["id_map"])
+        let compactArgs = args.merging(["compact_ids": true]) { _, new in new }
+        let compact = try await registry.mcpTranscript(tool: "transcript_editor_words_read", arguments: compactArgs,
+                                                       session: session, checkAccess: {})
+        XCTAssertNil(compact?["id_map"])
+        let explicitRow = try XCTUnwrap((compact?["items"] as? [[String: Any]])?.first)
+        XCTAssertEqual(explicitRow["id"] as? String, row["id"] as? String)
+        let mapped = try await registry.mcpTranscript(tool: "transcript_editor_words_read",
+                                                      arguments: compactArgs.merging(["include_id_map": true]) { _, new in new },
+                                                      session: session, checkAccess: {})
+        let handle = try XCTUnwrap(row["id"] as? String)
+        XCTAssertEqual((mapped?["id_map"] as? [String: String])?[handle], word.id)
+        let canonical = try await registry.mcpTranscript(tool: "transcript_editor_words_read",
+                                                         arguments: args.merging(["compact_ids": false]) { _, new in new },
+                                                         session: session, checkAccess: {})
+        let canonicalRow = try XCTUnwrap((canonical?["items"] as? [[String: Any]])?.first)
+        XCTAssertEqual(canonicalRow["id"] as? String, word.id)
+        let compactRows = try XCTUnwrap(read?["items"])
+        let canonicalRows = try XCTUnwrap(canonical?["items"])
+        let compactBytes = try JSONSerialization.data(withJSONObject: compactRows).count
+        let canonicalBytes = try JSONSerialization.data(withJSONObject: canonicalRows).count
+        XCTAssertGreaterThan(canonicalBytes - compactBytes, 100)
+        let anotherPage = try await registry.mcpTranscript(tool: "transcript_editor_words_read",
+                                                           arguments: args.merging(["offset": 1]) { _, new in new },
+                                                           session: session, checkAccess: {})
+        let another = try XCTUnwrap((anotherPage?["items"] as? [[String: Any]])?.first)
+        XCTAssertNotEqual(another["id"] as? String, row["id"] as? String)
+        let handleSelection = ["first_word_id": handle, "last_word_id": try XCTUnwrap(another["id"] as? String)]
+        let handleEdit: [String: Any] = ["action": "queue", "selections": [handleSelection], "boundary_policy": "exact"]
+        let handlePlan = try await registry.mcpTranscript(tool: "transcript_editor_edit_plan", arguments: ["edit": handleEdit],
+                                                          session: session, checkAccess: {})
+        let handleEndpoints = try XCTUnwrap((handlePlan?["selections"] as? [[String: Any]])?.first)
+        XCTAssertEqual(handleEndpoints["attachment_id"] as? String, second.id)
+        XCTAssertEqual((handleEndpoints["first"] as? [String: Any])?["id"] as? String, word.id)
+        let lastCanonicalRow = try XCTUnwrap((canonical?["items"] as? [[String: Any]])?.last)
+        XCTAssertEqual((handleEndpoints["last"] as? [String: Any])?["id"] as? String, lastCanonicalRow["id"] as? String)
+        let address: [String: Any] = ["first_word_id": try XCTUnwrap(row["word_id"]),
+                                      "first_occurrence_id": try XCTUnwrap(row["id"])]
         let edit: [String: Any] = ["action": "queue", "selections": [address], "boundary_policy": "exact"]
         let plan = try await registry.mcpTranscript(tool: "transcript_editor_edit_plan", arguments: ["edit": edit],
                                                     session: session, checkAccess: {})
@@ -288,6 +329,81 @@ final class LiveTranscriptTests: XCTestCase {
         XCTAssertThrowsError(try controller.importTranscript(directory, format: .srt)) {
             XCTAssertEqual(($0 as? CutError)?.code, "invalid_transcript")
         }
+        try controller.detach(attachmentID: second.id)
+        do {
+            _ = try await registry.mcpTranscript(tool: "transcript_editor_edit_plan", arguments: ["edit": handleEdit],
+                                                 session: session, checkAccess: {})
+            XCTFail("Changing the attached transcripts must invalidate earlier read handles.")
+        } catch let error as MCPCommandError {
+            XCTAssertEqual(error.code, "stale_transcript_handle")
+            XCTAssertTrue(error.message.contains("Search again"))
+        }
+    }
+
+    @MainActor
+    func testMCPJoinChecksSplitWordsAndSpeakerRenameThroughPublishedTools() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("Speech.wav")
+        try writeSourceAudio(to: source)
+        let preferences = EditorPreferences()
+        preferences.useAnalysisSidecars = false
+        let sessions = ProjectSessions(preferences: preferences)
+        let session = sessions.session(for: nil)
+        let editor = session.editor
+        defer { editor.endSession() }
+        editor.importFiles([source])
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !editor.canEdit, editor.alert == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(editor.canEdit)
+        let start = RationalTime(numerator: 1, denominator: 20)
+        let end = RationalTime(numerator: 1, denominator: 5)
+        let track = TranscriptTrack(id: "mic", name: "Mic", streamIndex: 0)
+        let document = TranscriptDocument(clock: .presentation, tracks: [track], speakers: [.init(id: "a", name: "Speaker A")],
+            words: [.init(id: "hello", text: "Hello", start: start, end: end, speakerID: "a",
+                          observations: [.init(trackID: track.id, start: start, end: end, evidence: .recognized)])])
+        let url = directory.appendingPathComponent("Speech.json")
+        try TranscriptCodec.encodeStored(document).write(to: url)
+        let attachment = try session.transcript.importTranscript(url, format: .json, bindings: [
+            .init(trackID: track.id, file: try XCTUnwrap(editor.sequenceClips.first?.file), streamIndex: 0)
+        ])
+        let schemas = try MCPSchemas.loaded.get()
+        func call(_ tool: String, _ fields: [String: Any] = [:]) async throws -> [String: Any] {
+            let args = fields.merging(["project_handle": session.mcpHandle]) { a, _ in a }
+            _ = try schemas.validate(tool: tool, arguments: args)
+            return try await sessions.handleMCPCommand(tool: tool, arguments: args, session: session, checkAccess: {})
+        }
+        do {
+            _ = try await call("scenes_editor_boundaries_list")
+            XCTFail("Missing scene selector should return an actionable error")
+        } catch let error as MCPCommandError {
+            XCTAssertEqual(error.code, "invalid_arguments")
+            XCTAssertEqual(error.localizedDescription, "Supply source_id or clip_id.")
+        }
+        let rename = try await call("transcript_editor_speaker_rename", [
+            "speaker_id": "a", "name": "Host", "expected_revision": session.mcpRevision,
+            "expected_transcript_revision": Int(session.transcript.state.revision), "result_id": attachment.resultID,
+            "operation_id": UUID().uuidString
+        ])
+        XCTAssertEqual(rename["name"] as? String, "Host")
+        XCTAssertEqual(try session.transcript.index().speakers.first?.name, "Host")
+        editor.snapTarget = .off
+        let split = try await call("timeline_item_split", ["space": "sequence", "time": "1/10",
+            "expected_revision": session.mcpRevision, "operation_id": UUID().uuidString])
+        let boundary = try XCTUnwrap(split["sequence_time"] as? String)
+        let history = editor.historyCursor
+        let contiguous = try await call("timeline_editor_join_check", ["time": boundary])
+        XCTAssertEqual(contiguous["assessment"] as? String, "no_clipped_word")
+        XCTAssertEqual(editor.historyCursor, history)
+        _ = try await call("sequence_range_edit", ["action": "delete_range", "from": boundary, "to": "3/20",
+            "expected_revision": session.mcpRevision, "operation_id": UUID().uuidString])
+        let checked = try await call("timeline_editor_join_check", ["time": boundary])
+        XCTAssertEqual(checked["assessment"] as? String, "clipped_word")
+        let words = try XCTUnwrap(checked["clipped_words"] as? [[String: Any]])
+        XCTAssertEqual(Set(words.compactMap { $0["side"] as? String }), ["incoming", "outgoing"])
     }
 
     @MainActor

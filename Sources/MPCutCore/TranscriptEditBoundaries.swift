@@ -79,7 +79,10 @@ final class TranscriptBoundaryResolver {
             return timeline.items[position]
         }
         if let item = timeline.items.last, time == item.output.to { return item }
-        throw transcriptEditError("The selected boundary lies outside the timeline.")
+        if let first = timeline.items.first, let last = timeline.items.last {
+            throw transcriptEditError("The boundary at \(time.description) lies outside the valid timeline range \(first.output.from.description)–\(last.output.to.description).")
+        }
+        throw transcriptEditError("The timeline has no valid range for the selected boundary.")
     }
 
     func resolve(_ time: RationalTime, starting: Bool, policy: TranscriptEditRequest.BoundaryPolicy,

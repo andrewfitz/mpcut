@@ -273,7 +273,8 @@ struct ParticipantCLI {
                 try updated.applyParticipantEdits(edits, relativeTo: document)
                 updated.participants = updated.participants.preservingTileReview(from: legacy.participants)
             } else if operation == .accept {
-                let sourceID = try request.required("source_id", as: String.self)
+                let requestedSourceID = try request.required("source_id", as: String.self)
+                let sourceID = canonicalTileSourceID(requestedSourceID, in: updated) ?? requestedSourceID
                 let scan = try request.analysis(cancelled: cancelled)
                 try updated.acceptParticipantAnalysis(scan, sourceID: sourceID, relativeTo: document,
                                                       promoteScreenShares: false, cancelled: cancelled)
@@ -320,8 +321,9 @@ struct ParticipantCLI {
                 try writeJSON(report, pretty: !json, checkCancellation: false)
             }
         case .angles, .planAngles, .renderAngles:
+            let requestedSourceID = try request.required("source_id", as: String.self)
             let angles = try ParticipantMulticam.virtualAngles(
-                legacy, sourceID: request.required("source_id", as: String.self),
+                legacy, sourceID: canonicalTileSourceID(requestedSourceID, in: legacy) ?? requestedSourceID,
                 participantIDs: request.value("participant_ids", as: [String].self) ?? [],
                 range: request.required("range", as: MulticamRange.self),
                 includeOriginal: request.value("include_original", as: Bool.self) ?? false,

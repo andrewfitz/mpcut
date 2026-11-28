@@ -38,10 +38,20 @@ extension ProjectSessions {
             if tool == "recent_files_clear" { preferences.recentFiles.clear() }
             return ["paths": preferences.recentFiles.urls.map(\.path)]
         case "project_drafts_list":
-            return ["drafts": try ProjectDraft.recoverable().map { url -> [String: Any] in
-                let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-                return ["draft_path": url.path, "modified": date?.ISO8601Format() as Any? ?? NSNull()]
-            }]
+            do {
+                let listing = try mcpRecoverableDrafts()
+                var response: [String: Any] = ["available": true, "drafts": listing.drafts.map { url -> [String: Any] in
+                    let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                    return ["draft_path": url.path, "modified": date?.ISO8601Format() as Any? ?? NSNull()]
+                }]
+                if listing.legacyUnavailable {
+                    response["warnings"] = ["macOS denied access to the previous recovery location. Older drafts may be missing."]
+                }
+                return response
+            } catch let error as MCPFailure {
+                return ["available": false, "drafts": [],
+                        "error": ["code": error.code, "message": error.message]]
+            }
         case "project_create":
             let kind = arguments["kind"] as? String ?? "sequence"
             guard ["sequence", "multicam"].contains(kind) else { throw lifecycleInvalid("Unknown editor kind.") }
@@ -57,7 +67,8 @@ extension ProjectSessions {
         case "project_open", "project_draft_recover":
             let url = try Self.resolvedProjectURL(localPath(arguments[tool == "project_draft_recover" ? "draft_path" : "project_path"]))
             if tool == "project_draft_recover" {
-                guard try ProjectDraft.recoverable().contains(where: { Self.sameFile($0, url) }) else {
+                let listing = try mcpRecoverableDrafts()
+                guard listing.drafts.contains(where: { Self.sameFile($0, url) }) else {
                     throw MCPFailure("draft_unavailable", "List recoverable drafts and use a returned draft path.")
                 }
             }
@@ -131,6 +142,14 @@ extension ProjectSessions {
             }
             return lifecycleState(session)
         default: return nil
+        }
+    }
+
+    private func mcpRecoverableDrafts() throws -> (drafts: [URL], legacyUnavailable: Bool) {
+        do {
+            return try ProjectDraft.recoveryListing()
+        } catch {
+            throw MCPFailure("drafts_unavailable", "MPCut could not read its untitled-project recovery folder. \(error.localizedDescription)")
         }
     }
 

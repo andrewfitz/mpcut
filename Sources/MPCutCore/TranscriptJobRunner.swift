@@ -388,6 +388,7 @@ extension TranscriptJobStore {
             throw jobError("stale_transcript_job", "Media changed for \(track.name).")
         }
         let extraction = try engine.extractTranscriptAudio(media, stream: stream, channel: track.channel,
+                                                           sourceRange: track.sourceRange.map { $0.from.seconds..<$0.to.seconds },
                                                            to: audio, cancelled: cancelled)
         track.downmixChannel = extraction.downmixFallbackChannel
         guard let snapshot = TranscriptExternalCacheDescriptor.Snapshot(audio) else {

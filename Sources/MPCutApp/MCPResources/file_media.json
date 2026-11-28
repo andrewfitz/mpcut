@@ -13,7 +13,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -50,7 +51,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -176,7 +178,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -378,7 +381,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -591,7 +595,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",
@@ -656,7 +661,8 @@
         "operation_id": {
           "type": "string",
           "description": "Fresh UUID for a distinct file job. Reuse it to retry an identical request.",
-          "format": "uuid"
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "working_directory": {
           "type": "string",

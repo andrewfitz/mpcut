@@ -82,8 +82,39 @@ extension ProjectSession {
         guard mcpRevision == revision else {
             throw MCPCommandError("stale_revision", "The project changed. Read its current state and retry.")
         }
-        var result: [String: Any] = [key: try JSONSerialization.jsonObject(with: data), "revision": revision]
+        let response = try JSONSerialization.jsonObject(with: data)
+        let payload = comparing ? try comparisonWithLiveOccurrences(response) : response
+        var result: [String: Any] = [key: payload, "revision": revision]
         result["history_index"] = historyIndex
         return result
+    }
+
+    /// Only a row matched to the current timeline can name an editable occurrence.
+    /// The before and after rows retain their own saved identities and positions.
+    private func comparisonWithLiveOccurrences(_ response: Any) throws -> [String: Any] {
+        guard var comparison = response as? [String: Any], var changes = comparison["changes"] as? [[String: Any]] else {
+            throw MCPCommandError("invalid_result", "The history comparison is unavailable.")
+        }
+        let liveClips = isMulticam ? [:] : Dictionary(uniqueKeysWithValues: zip(editor.sequenceClips, editor.mcpClipIDs).map {
+            ($0.0.id, $0.1.uuidString)
+        })
+        for index in changes.indices {
+            let after = changes[index]["after"] as? [String: Any]
+            let occurrence: Any?
+            if isMulticam {
+                occurrence = after?["index"]
+            } else if let id = after?["id"] as? String {
+                occurrence = after?["asset_id"] != nil ? id : liveClips[id]
+            } else {
+                occurrence = nil
+            }
+            for side in ["before", "after"] {
+                guard var item = changes[index][side] as? [String: Any] else { continue }
+                item["occurrence_id"] = occurrence
+                changes[index][side] = item
+            }
+        }
+        comparison["changes"] = changes
+        return comparison
     }
 }

@@ -34,7 +34,6 @@ public struct ExportOrganization: Sendable, Equatable {
     }
 
     package func validateSubfolder(in root: URL, protectedMedia: [String: String]) throws {
-        guard !subfolder.isEmpty else { return }
         let child = try directory(in: root, create: false)
         try CutProject.validateMediaDestination(child, absoluteSources: protectedMedia)
     }
@@ -44,6 +43,12 @@ public struct ExportOrganization: Sendable, Equatable {
         try validate()
         guard root.isFileURL else {
             throw CutError(code: "invalid_output", message: "Choose a local export folder.")
+        }
+        var rootInfo = stat()
+        guard lstat(root.path, &rootInfo) == 0,
+              (rootInfo.st_mode & S_IFMT) == S_IFDIR,
+              access(root.path, W_OK | X_OK) == 0 else {
+            throw CutError(code: "invalid_output", message: "The export folder is unavailable.")
         }
         guard !subfolder.isEmpty else { return root }
         let child = root.appendingPathComponent(subfolder, isDirectory: true)

@@ -135,6 +135,13 @@ final class MulticamQueueAndAudioTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
     }
 
+    func testQueueOrganizationPreflightRejectsMissingRootWithoutSubfolder() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertThrowsError(try ExportOrganization().validateSubfolder(in: root, protectedMedia: [:])) { error in
+            XCTAssertEqual((error as? CutError)?.code, "invalid_output")
+        }
+    }
+
     @MainActor
     func testReplaceSoundtrackUsesExplicitStreamAndUndoesOverrides() async throws {
         let camera = try fixture("Pause-Noisy", extension: "mov")

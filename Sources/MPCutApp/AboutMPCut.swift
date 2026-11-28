@@ -57,7 +57,7 @@ struct AboutMPCut: View {
                 .resizable().frame(width: 72, height: 72)
                 .accessibilityHidden(true)
             Text("MPCut").font(.largeTitle.bold())
-            Text("Version \(MPCutRelease.version)").foregroundStyle(.secondary)
+            Text(Self.versionLine()).foregroundStyle(.secondary).textSelection(.enabled)
             Text("Trim, rearrange, and analyze local video and audio on Apple Silicon.")
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
@@ -95,6 +95,16 @@ struct AboutMPCut: View {
         } message: {
             Text(openError?.localizedDescription ?? "")
         }
+    }
+
+    /// "Version 2.0.0 (42)": the release and the build number the bundle script stamped. A build run from source
+    /// outside a bundle has no build number and says so.
+    static func versionLine(info: [String: Any]? = Bundle.main.infoDictionary) -> String {
+        guard let build = info?["CFBundleVersion"] as? String, !build.isEmpty, build.allSatisfy(\.isASCII),
+              build.allSatisfy(\.isNumber) else {
+            return "Version \(MPCutRelease.version) (development build)"
+        }
+        return "Version \(MPCutRelease.version) (\(build))"
     }
 
     private func documentLink(_ title: String, to url: URL) -> some View {

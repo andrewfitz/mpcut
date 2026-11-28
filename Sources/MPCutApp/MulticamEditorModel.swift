@@ -152,7 +152,13 @@ final class MulticamEditorModel: ObservableObject {
     private(set) var setupPresentationID: UUID?
     weak var setupWindow: NSWindow?
     private(set) var pendingSetupProject: MulticamProject? {
-        didSet { if oldValue != pendingSetupProject { mcpRevision += 1 } }
+        didSet {
+            // Setup choices use the latest indexed duration at confirmation.
+            // Refining the provisional end must not expire the setup read.
+            var previous = oldValue
+            if let pendingSetupProject { previous?.range.to = pendingSetupProject.range.to }
+            if previous != pendingSetupProject { mcpRevision += 1 }
+        }
     }
     @Published var notice: Notice?
     @Published var status = ""
@@ -1576,13 +1582,17 @@ final class MulticamEditorModel: ObservableObject {
         if sourceIndexIssues != issues { sourceIndexIssues = issues }
     }
 
-    private func updateProvisionalGroupRange(using info: MediaInfo) {
+    func updatePendingSetupDuration(_ duration: RationalTime, for url: URL) {
         if var pending = pendingSetupProject,
            let reference = pending.angles.first(where: { $0.id == pending.referenceAngle }),
-           Self.availableURL(reference) == info.url, pending.range.to != info.duration {
-            pending.range = MulticamRange(from: .zero, to: info.duration)
+           Self.availableURL(reference) == url, pending.range.to != duration {
+            pending.range = MulticamRange(from: .zero, to: duration)
             writePendingSetup(pending)
         }
+    }
+
+    private func updateProvisionalGroupRange(using info: MediaInfo) {
+        updatePendingSetupDuration(info.duration, for: info.url)
         guard let provisionalGroupRange, let project,
               let reference = project.angles.first(where: { $0.id == project.referenceAngle }),
               Self.availableURL(reference) == info.url else { return }
